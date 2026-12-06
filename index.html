@@ -3319,7 +3319,7 @@ function buildModel(flag,charId,opt){
 // pelvis/head heights, then shoulder, elbow, hand, hip, knee (x,y), torso half-width, arm thickness, where the legs part
 const HJ=(pel,head,sh,elb,hand,hip,knee,tw,aw,split)=>({pelvis:[0,pel],torso:[0,pel+0.05],head:[0,head],sh,elb,hand,hip,knee,tw,aw,split});
 const HERO3D={
- warrior:{url:'models/warrior.glb',rig:true},
+ warrior:{url:'models/warrior.glb',rig:true,toon:true},
  blake:{url:'models/blake.glb',rig:true},
  archer:{url:'models/winddancer.glb',J:HJ(0.48,0.795,[0.118,0.71],[0.201,0.581],[0.263,0.461],[0.072,0.46],[0.077,0.244],0.083,0.06,0.35)},
  kicker:{url:'models/kicker.glb',rig:true},
@@ -3437,8 +3437,26 @@ function rigReady(id){if(!hero3dReady(HERO3D[id]))return;
 function cloneRig(src){const c=src.clone(true),bones={};c.traverse(o=>{if(o.isBone)bones[o.name]=o;});
   c.traverse(o=>{if(o.isSkinnedMesh){const sk=o.skeleton;o.bind(new THREE.Skeleton(sk.bones.map(b=>bones[b.name]),sk.boneInverses),o.bindMatrix);}});return c;}
 const _rM=new THREE.Matrix4(),_rM2=new THREE.Matrix4(),_rQ=new THREE.Quaternion(),_rS=new THREE.Vector3(),_rP=new THREE.Vector3();
+// Cartoon look (like the movie's cliff scene): colour bands, a warm rim light and a thin ink outline.
+// Heroes with toon:true in HERO3D get it; add ?toon=1 to the address to try it on every rigged hero.
+const TOON={all:/[?&]toon=1/.test(location.search),grad:null,mats:new Map(),ink:null};
+function toonGrad(){if(TOON.grad)return TOON.grad;const d=new Uint8Array([128,128,128,255,205,205,205,255,255,255,255,255]);
+  const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return TOON.grad=t;}
+function toonMat(src){let m=TOON.mats.get(src);if(m)return m;
+  m=new THREE.MeshToonMaterial({map:src.map||null,color:src.color?src.color.clone():new THREE.Color(0xffffff),gradientMap:toonGrad(),skinning:true});
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=vec3(0.76,0.7,0.88);reflectedLight.directDiffuse*=1.3;\n#include <aomap_fragment>').replace('#include <tonemapping_fragment>',
+    '{float rim=1.0-max(dot(normal,normalize(vViewPosition)),0.0);gl_FragColor.rgb+=vec3(0.62,0.36,0.18)*smoothstep(0.6,0.82,rim)*0.72;}\n#include <tonemapping_fragment>');};
+  m.userData.shared=true;TOON.mats.set(src,m);return m;}
+function toonInk(){if(TOON.ink)return TOON.ink;const m=new THREE.MeshBasicMaterial({color:0x1a1210,side:THREE.BackSide,skinning:true});
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <skinning_vertex>',
+    '#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>\ntransformed+=normalize(objectNormal)*0.0058;');};
+  m.userData.shared=true;return TOON.ink=m;}
+function toonize(mesh){mesh.material=toonMat(mesh.material);if(!mesh.parent)return;
+  const ink=new THREE.SkinnedMesh(mesh.geometry,toonInk());ink.frustumCulled=false;ink.userData.ink=true;
+  ink.position.copy(mesh.position);ink.quaternion.copy(mesh.quaternion);ink.scale.copy(mesh.scale);mesh.parent.add(ink);ink.bind(mesh.skeleton,mesh.bindMatrix);}
 function attachRig(m,id){const H=HERO3D[id];if(m.rig||m.glb||!hero3dReady(H))return;
   const S=(m.headY||1.75)/H.headY,inst=cloneRig(H.scene);let mesh=null;inst.traverse(o=>{if(o.isSkinnedMesh){mesh=o;o.frustumCulled=false;o.material=H.skinModel?H.mat:hero3dMat(H,m.skin);}});
+  if(mesh&&(H.toon||TOON.all))toonize(mesh);
   const holder=new THREE.Group();holder.rotation.y=Math.PI;holder.scale.setScalar(S);holder.add(inst);m.root.add(holder);m.root.updateMatrixWorld(true);
   const bone=n=>inst.getObjectByName('mixamorig'+n);
   // a group on a bone that keeps the simple runner's turn and size, so props made for it still fit
