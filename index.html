@@ -3305,7 +3305,7 @@ function buildModel(flag,charId,opt){
   out.skin=opt.skin||null;out.hid=hid;
   if(headFlag)headFlag.position.y=out.headY+0.95;
   // a skin made as its own 3D model replaces the hero's body (same skeleton, same moves)
-  const key=rigKeyFor(hid,opt.skin);
+  const key=opt.pv?pvKey(hid,rigKeyFor(hid,opt.skin)):rigKeyFor(hid,opt.skin);
   out.rigKey=key;
   if(HERO3D[key]){if(hero3dReady(HERO3D[key]))(HERO3D[key].rig?attachRig:attachHero3D)(out,key);else loadHero3D(key);}
   return out;
@@ -3319,7 +3319,7 @@ function buildModel(flag,charId,opt){
 // pelvis/head heights, then shoulder, elbow, hand, hip, knee (x,y), torso half-width, arm thickness, where the legs part
 const HJ=(pel,head,sh,elb,hand,hip,knee,tw,aw,split)=>({pelvis:[0,pel],torso:[0,pel+0.05],head:[0,head],sh,elb,hand,hip,knee,tw,aw,split});
 const HERO3D={
- warrior:{url:'models/warrior.glb',rig:true,toon:true},
+ warrior:{url:'models/warrior.glb',rig:true,toon:true,hd:'models/warrior_hd.glb'},  // hd: the detailed movie model, only on the home screen
  blake:{url:'models/blake.glb',rig:true},
  archer:{url:'models/winddancer.glb',J:HJ(0.48,0.795,[0.118,0.71],[0.201,0.581],[0.263,0.461],[0.072,0.46],[0.077,0.244],0.083,0.06,0.35)},
  kicker:{url:'models/kicker.glb',rig:true},
@@ -3334,6 +3334,9 @@ const HERO3D={
  selam:{url:'models/selam.glb',rig:true},
 };
 const H3_ON=new Set();
+// home screen: heroes with an hd model show it there (races keep the light cartoon model)
+Object.keys(HERO3D).forEach(id=>{const H=HERO3D[id];if(H.hd)HERO3D[id+'@hd']={url:H.hd,rig:true,hero:id,hdModel:true};});
+function pvKey(hid,key){const k=hid+'@hd',H=HERO3D[k];if(key!==hid||!H||H.fail)return key;if(hero3dReady(H))return k;loadHero3D(k);return key;}
 function loadHero3D(id){const H=HERO3D[id];if(H&&H.rig)return loadRig(id);if(!H||H.busy||H.geo||H.fail||typeof THREE.GLTFLoader!=='function')return;H.busy=true;
   new THREE.GLTFLoader().load(H.url,g=>{let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o;});if(!mesh){H.busy=false;H.fail=true;return;}
     const geo=mesh.geometry,pos=geo.attributes.position,n=pos.count,J=H.J,si=new Uint16Array(n*4),sw=new Float32Array(n*4);
@@ -3423,12 +3426,15 @@ function rigClips(H){if(H.clips)return H.clips;const k=H.hipsY/ANIM.data.hips,ou
 function loadRig(id){const H=HERO3D[id];if(!H||H.busy||H.scene||H.fail||typeof THREE.GLTFLoader!=='function')return;H.busy=true;loadAnims();
   new THREE.GLTFLoader().load(H.url,g=>{let mesh=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});if(!mesh){H.busy=false;H.fail=true;return;}
     const map=mesh.material.map;if(map){map.encoding=THREE.LinearEncoding;map.__shared=true;}
-    const mat=new THREE.MeshLambertMaterial({map,skinning:true});mat.userData.shared=true;mesh.material.dispose();mesh.material=mat;
+    const nm=H.hdModel?mesh.material.normalMap:null;if(nm)nm.__shared=true;
+    const mat=H.hdModel?new THREE.MeshStandardMaterial({map,normalMap:nm,roughness:0.62,metalness:0,skinning:true}):new THREE.MeshLambertMaterial({map,skinning:true});mat.userData.shared=true;mesh.material.dispose();mesh.material=mat;
     mesh.geometry.userData.shared=true;g.scene.updateMatrixWorld(true);
     const P=new THREE.Vector3(),W=n=>{const b=g.scene.getObjectByName(n);b.getWorldPosition(P);return P.y;};
     H.hipsY=g.scene.getObjectByName('mixamorigHips').position.y;H.headY=W('mixamorigHead');H.chestY=W('mixamorigSpine2');H.chestZ=P.z;H.shY=W('mixamorigLeftArm');
     const pos=mesh.geometry.attributes.position;let top=0,back=0;
-    for(let i=0;i<pos.count;i++){const y=pos.getY(i);top=Math.max(top,y);if(y>H.chestY-0.08&&y<H.shY&&Math.abs(pos.getX(i))<0.08)back=Math.min(back,pos.getZ(i));}
+    // packed (quantized) models store whole numbers: the skeleton's rest pose turns them back into real positions
+    const D=pos.array instanceof Float32Array?null:new THREE.Matrix4().multiplyMatrices(mesh.skeleton.bones[0].matrixWorld,mesh.skeleton.boneInverses[0]),_v=new THREE.Vector3(),A=pos.array,nq=!pos.normalized?1:A instanceof Int16Array?1/32767:A instanceof Uint16Array?1/65535:A instanceof Int8Array?1/127:A instanceof Uint8Array?1/255:1;
+    for(let i=0;i<pos.count;i++){_v.fromBufferAttribute(pos,i).multiplyScalar(nq);if(D)_v.applyMatrix4(D);const y=_v.y;top=Math.max(top,y);if(y>H.chestY-0.08&&y<H.shY&&Math.abs(_v.x)<0.08)back=Math.min(back,_v.z);}
     H.top=top;H.back=back;H.scene=g.scene;H.mat=mat;H.mats={};H.busy=false;rigReady(id);},undefined,()=>{H.busy=false;H.fail=true;});}
 function rigReady(id){if(!hero3dReady(HERO3D[id]))return;
   try{if(state==='menu'&&(selChar===id||id.startsWith(selChar+'@')))rebuildPreview();}catch(e){}
@@ -3676,7 +3682,7 @@ if(STUDIO)studioSetup();
 function fakeRunner(){return {speed:0,stun:0,slide:0,y:0,finished:false,slow:0,boost:0,anim:Math.random()*5,spin:0,emote:null,charge:0,phase:0,shield:0,pose:'idle',world:false};}
 function rebuildPreview(emote){
   if(pv.runner&&pv.runner.m){pv.scene.remove(pv.runner.m.root);disposeModel(pv.runner.m);}
-  const f=flagCanvas(selCountry);const r=fakeRunner();r.m=buildModel(f,selChar,{lane:7,skin:skinById(mySkinId()),gear:myGear(),hq:studio.on});if(studio.on)studioize(r.m,charById(selChar).look.skin);pv.scene.add(r.m.root);pv.runner=r;
+  const f=flagCanvas(selCountry);const r=fakeRunner();r.m=buildModel(f,selChar,{lane:7,skin:skinById(mySkinId()),gear:myGear(),hq:studio.on,pv:true});if(studio.on)studioize(r.m,charById(selChar).look.skin);pv.scene.add(r.m.root);pv.runner=r;
   if(emote)r.emote={id:emote,t:1.8};
 }
 pvCanvas.addEventListener('pointerdown',e=>{pv.drag={x:e.clientX,r:pv.rotY};try{pvCanvas.setPointerCapture(e.pointerId);}catch(_){} });
