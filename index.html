@@ -3642,7 +3642,7 @@ function poseRunner(r,dt,now){
    MENU PREVIEW (second small renderer)
    ========================================================= */
 const pvCanvas=$('preview');
-{const t=document.createElement('span');t.textContent='build 11';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
+{const t=document.createElement('span');t.textContent='build 12';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
 const pv={r:new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true}),scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.1,50),runner:null,rotY:0.35,drag:null,autoT:3,w:0,h:0};
 pv.r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pv.r.setClearColor(0x000000,0);
 pv.scene.add(new THREE.HemisphereLight(0xeef1ff,0x3a2a40,1.0));{const l=new THREE.DirectionalLight(0xffffff,0.8);l.position.set(-3,4,-5);pv.scene.add(l);}
@@ -8688,7 +8688,7 @@ const BACK3D={ok:false};{const t=new Image();t.onload=()=>{BACK3D.ok=true;docume
   const FR=[[140,347],[243,347],[346,347],[448,347],[550,347],[243,477],[346,477],[448,477],[140,607],[243,607],[346,607],[448,607],[550,607]];
   const frames=FR.map(([x,y])=>{const f=el('div','h2-frame',x+10,y+12,58,74);return f;});
   // runner on the pedestal
-  const run=el('div','h2-run',65,360,638,788);run.appendChild(pvCanvas);if(pv.disc)pv.disc.visible=false;if(pv.rim)pv.rim.visible=false;
+  const run=el('div','h2-run',-20,172,808,998);run.appendChild(pvCanvas);if(pv.disc)pv.disc.visible=false;if(pv.rim)pv.rim.visible=false;
   // profile card
   const prof=hot('h2-prof',60,112,118,118,'Profile',()=>openAcct());
   const nm=el('div','h2-name',198,104,150,30);
