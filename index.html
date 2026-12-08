@@ -1665,7 +1665,7 @@ html.home2-on #home2::before{content:'';position:absolute;inset:-20px;background
 html.home2-on.mode-page #home2,#menu[hidden] #home2{display:none!important}
 html.home2-on:not(.mode-page) #menu .menu-inner{visibility:hidden}
 html.home2-on:not(.mode-page) #menu #d3Sheet{visibility:hidden}
-.h2-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 768 / 1376));aspect-ratio:768/1376;background:url(img/home/ui.webp) center/100% 100% no-repeat,url(img/home/street.webp) center/cover no-repeat;box-shadow:0 0 40px rgba(0,0,0,.25);container-type:inline-size}
+.h2-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 768 / 1376));aspect-ratio:768/1376;background:url(img/home/ui.webp?v=8) center/100% 100% no-repeat,url(img/home/street.webp) center/cover no-repeat;box-shadow:0 0 40px rgba(0,0,0,.25);container-type:inline-size}
 .h2-box>*{position:absolute}
 html body .h2-hot{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .h2-hot:active{background:rgba(255,255,255,.25)!important}
@@ -3642,7 +3642,7 @@ function poseRunner(r,dt,now){
    MENU PREVIEW (second small renderer)
    ========================================================= */
 const pvCanvas=$('preview');
-{const t=document.createElement('span');t.textContent='build 7';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
+{const t=document.createElement('span');t.textContent='build 8';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
 const pv={r:new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true}),scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.1,50),runner:null,rotY:0.35,drag:null,autoT:3,w:0,h:0};
 pv.r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pv.r.setClearColor(0x000000,0);
 pv.scene.add(new THREE.HemisphereLight(0xeef1ff,0x3a2a40,1.0));{const l=new THREE.DirectionalLight(0xffffff,0.8);l.position.set(-3,4,-5);pv.scene.add(l);}
@@ -8688,7 +8688,7 @@ const BACK3D={ok:false};{const t=new Image();t.onload=()=>{BACK3D.ok=true;docume
   const FR=[[140,347],[243,347],[346,347],[448,347],[550,347],[243,477],[346,477],[448,477],[140,607],[243,607],[346,607],[448,607],[550,607]];
   const frames=FR.map(([x,y])=>{const f=el('div','h2-frame',x+10,y+12,58,74);return f;});
   // runner on the pedestal
-  const run=el('div','h2-run',193,470,380,470);run.appendChild(pvCanvas);if(pv.disc)pv.disc.visible=false;if(pv.rim)pv.rim.visible=false;
+  const run=el('div','h2-run',99,465,570,705);run.appendChild(pvCanvas);if(pv.disc)pv.disc.visible=false;if(pv.rim)pv.rim.visible=false;
   // profile card
   const prof=hot('h2-prof',60,112,118,118,'Profile',()=>openAcct());
   const nm=el('div','h2-name',198,104,150,30);
@@ -8701,13 +8701,13 @@ const BACK3D={ok:false};{const t=new Image();t.onload=()=>{BACK3D.ok=true;docume
   const vB=pill(224,'<img class="ico" src="img/icons/badge.webp" alt="">','Hero badges: guild store',()=>openHub('guild','shop'));
   hot('h2-round',645,288,64,64,'Settings',()=>openSettings());
   // right column
-  [[488,'Pick your runner',()=>openPicker('runner')],[625,'Pick your flag',()=>openPicker('flag')],[762,'Guild Hall',()=>openHub('guild')],[900,'Store',()=>openStore()],[1038,'Leaderboards',()=>openHub('boards')]]
+  [[622,'Pick your runner',()=>openPicker('runner')],[775,'Pick your flag',()=>openPicker('flag')],[927,'Store',()=>openStore()]]
     .forEach(([y,l,fn])=>hot('h2-round',622,y-57,114,114,l,fn));
   // banners: daily tasks, and the special event of the day
-  const daily=hot('h2-ban',0,935,182,96,'Daily tasks',()=>openHub('tasks','daily'));daily.innerHTML='<span class="h2-btx">Daily</span>';
+  const daily=hot('h2-ban',0,1040,182,96,'Daily tasks',()=>openHub('tasks','daily'));daily.innerHTML='<span class="h2-btx">Daily</span>';
   const EV=[['ZOMBIE DEFENSE',()=>{const b=$('zdBtn');if(b)b.click();},'ev_zombie'],['GUILD WAR',()=>openHub('guild','act'),'ev_guild'],['GRAND PRIX',()=>{const b=$('gpBtn');if(b)b.click();},'ev_gp']];
   const ev=EV[Math.floor(Date.now()/864e5)%EV.length];
-  const evb=hot('h2-ban h2-ev',0,1062,345,108,'Special event: '+ev[0],ev[1]);evb.innerHTML=`<span class="h2-evtx">${ev[0]}</span>`;{const bi=el('img','h2-evb',196,1066,98,98);bi.src='img/ui/'+ev[2]+'.webp';bi.alt='';}
+  
   // bottom bar
   hot('h2-tab',22,1232,148,110,'Home',()=>{if(tabOpen())closePage();});
   hot('h2-tab',170,1232,142,110,'Quick Race',()=>page('tabQuick'));
@@ -8715,7 +8715,7 @@ const BACK3D={ok:false};{const t=new Image();t.onload=()=>{BACK3D.ok=true;docume
   hot('h2-tab',456,1232,144,110,'Challenges',()=>page('tabSolo'));
   hot('h2-tab',600,1232,146,110,'Menu',()=>{const m=$('h2Menu');m.hidden=!m.hidden;});
   const menu=document.createElement('div');menu.id='h2Menu';menu.hidden=true;menu.className='h2-menu';
-  [['menu_room','My room',()=>$('plazaBtn').click()],['menu_inbox','Friends & inbox',()=>$('deskInbox').click()],['menu_boards','Leaderboards',()=>openHub('boards')],['emotes','Emote',()=>{const r=pv.runner;if(r)r.emote={id:pick(EMOTES),t:1.8};}],['menu_settings','Settings',()=>openSettings()],['info','How to play',()=>{$('howto').hidden=false;}]]
+  [[ev[2],ev[0].charAt(0)+ev[0].slice(1).toLowerCase(),ev[1]],['guild','Guild Hall',()=>openHub('guild')],['menu_room','My room',()=>$('plazaBtn').click()],['menu_inbox','Friends & inbox',()=>$('deskInbox').click()],['menu_boards','Leaderboards',()=>openHub('boards')],['emotes','Emote',()=>{const r=pv.runner;if(r)r.emote={id:pick(EMOTES),t:1.8};}],['menu_settings','Settings',()=>openSettings()],['info','How to play',()=>{$('howto').hidden=false;}]]
     .forEach(([ic,l,fn])=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<img class="ico" src="img/icons/${ic}.webp" alt=""><span></span>`;b.querySelector('span').textContent=l;b.onclick=()=>{menu.hidden=true;fn();};menu.appendChild(b);});
   $('home2').appendChild(menu);document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#h2Menu,.h2-tab'))menu.hidden=true;},true);
   // keep the numbers fresh
