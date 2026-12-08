@@ -434,6 +434,7 @@ body.layout-desk .lay-piece{outline-offset:1px}
 .desk3 .d3-stage{min-height:0;height:calc(100dvh - var(--app-top,0px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 260px)}
 .d3-l{left:6%}.d3-r{left:auto;right:6%}
 .d3-arrow{bottom:6%;width:50px;height:50px;font-size:20px;z-index:2}
+.pv-say{position:absolute;left:50%;top:1%;transform:translate(-50%,6px) scale(.96);max-width:82%;padding:8px 16px;border-radius:18px;background:rgba(255,255,255,.96);color:#141a44;font-weight:800;font-size:15px;text-align:center;border:3px solid #f2b631;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:3}.pv-say.on{opacity:1;transform:translate(-50%,0) scale(1)}
 .d3-rname{position:absolute;left:50%;bottom:calc(6% + 12px);transform:translateX(-50%);padding:5px 14px;border-radius:999px;border:2px solid rgba(233,196,106,.6);background:rgba(8,18,60,.7);color:#f6e3a8;font-weight:800;font-size:15px;white-space:nowrap;pointer-events:none}
 
 .hero-tag{font-size:11px;font-weight:800;letter-spacing:.04em;color:#f6e3a8;text-transform:uppercase}
@@ -2390,9 +2391,10 @@ const charById=id=>CHARS.find(c=>c.id===id)||CHARS[0];
 // LAUNCH LIST: the heroes that are out. To release a hero, add its id here (ids: samurai warrior archer
 // queen knight shaolin viking robot rapper kicker gas). Every other hero shows "Coming soon".
 // Developer and tester accounts, and Developer mode, see every hero unlocked.
-const HERO_OUT=['warrior','blake','archer','samurai','queen','rapper','kicker','anaya','layla','luana','dmitri','minjun','selam'];
+// for now only Kapwa is out: the other heroes come back one by one once Kapwa's look and moves are right
+const HERO_OUT=['warrior'];  // full list: warrior blake archer samurai queen rapper kicker anaya layla luana dmitri minjun selam
 function allOpen(){if(store.get('flagdash-devmode')==='1')return true;try{return !AUTH.on||AUTH.dev===true||AUTH.tester===true;}catch(e){return false;}}
-const heroOut=id=>HERO_OUT.includes(id)||allOpen();
+const heroOut=id=>HERO_OUT.includes(id);
 const outIds=()=>CHAR_IDS.filter(heroOut);
 // still checking who is signed in: don't move anyone off a hero yet
 function authWait(){try{return AUTH.on&&(!AUTH.ready||(AUTH.user&&AUTH.dev===undefined));}catch(e){return true;}}
@@ -2421,6 +2423,43 @@ function setIco(el,a,emoji){if(!el)return;if(a){if(el.dataset.ico!==a){el.datase
 const HIT_ICO={'🚀':'item_rocket','🍌':'item_banana','💣':'item_mine','🔥':'item_fire','❄️':'item_freeze','⚡':'power_lightning','⚔️':'power_slash','🌋':'power_quake','🌪️':'power_wind','🌳':'power_trees','🎯':'lo_dart','🕸️':'lo_net','☄️':'lo_meteor','💥':'lo_shock','🌀':'lo_vortex','👻':'item_ghost','🛡️':'item_shield','🔄':'swap','🧿':'perk_nullify'};
 const hitIco=ic=>HIT_ICO[ic]&&ICO.has(HIT_ICO[ic])?HIT_ICO[ic]:'';
 const EMOTES=['wave','flex','dance','point'];
+/* ---------- home screen: every hero has their own idle, own moves and own sayings (girls and boys move differently) ---------- */
+const HOME={
+ warrior:{g:'m',idle:'h_threat',moves:['h_flexm','h_roar','h_taunt'],say:['Walls are just doors!','Ann ale! Let\'s go!','I never back down.','Haiti stands tall!']},
+ samurai:{g:'m',idle:'h_sword',moves:['h_slash','h_taunt'],say:['Calm mind, sharp blade.','One strike is enough.','Ready when you are.','Dojo by night, race by day.']},
+ blake:{g:'m',idle:'idle',moves:['h_throw','h_tauntg','h_cast2'],say:['Drones are charged!','I built this myself!','Whistle and they come.','Want to see my new gadget?']},
+ rapper:{g:'m',idle:'idle',moves:['h_tauntg','h_taunt','dance'],say:['Every step is a beat!','Drop the track!','Check, check, one two!','Hype time!']},
+ dmitri:{g:'m',idle:'h_mutant',moves:['h_flexm','h_roar','h_threat'],say:['Rockets ready.','I have seen worse.','Stand behind me.','Heavy armor, light heart.']},
+ minjun:{g:'m',idle:'h_shield',moves:['h_round','h_combo','h_hurri'],say:['Calm like water.','Ride the wave!','Busan taught me well.','Go with the flow.']},
+ archer:{g:'f',idle:'idle',moves:['h_bow','h_strut','wave'],say:['I feel the wind change.','Light feet, quick flight!','Catch me if you can!','Full quiver, full heart.']},
+ queen:{g:'f',idle:'idle',moves:['h_strut','h_tauntg','h_magic'],say:['The savanna is calling.','Roar with me!','My friends run beside me.','Walk like a queen.']},
+ kicker:{g:'f',idle:'idle',moves:['h_round','h_hurri','h_combo'],say:['Black belt, big smile!','Kick twice as hard!','The sky is the limit!','Hiyah!']},
+ anaya:{g:'f',idle:'idle',moves:['h_cast2','h_strut','dance'],say:['The ground is listening.','Feel the monsoon!','Stomp, stomp, quake!','The earth is my friend.']},
+ layla:{g:'f',idle:'idle',moves:['h_magic','h_strut','dance'],say:['Sand is my road.','Follow the wind!','Wadi Rum forever.','Dunes move like waves.']},
+ luana:{g:'f',idle:'idle',moves:['h_cast','h_strut','wave'],say:['The trees are talking!','Listen to the forest.','Youngest, but fastest!','Amazon spirit, rise!']},
+ selam:{g:'f',idle:'idle',moves:['h_cast2','h_magic','h_strut'],say:['Eagles, come with me!','The sky answers.','Queen of the birds!','Highlands, here I go!']}
+};
+const HOME_LOOP=new Set(['h_sword','h_shield','h_mutant','h_flexm','h_threat','h_strut','h_sit']);
+function loadHomeAnims(){if(ANIM.home||ANIM.homeBusy)return;ANIM.homeBusy=true;
+  fetch('models/anims_home.json').then(r=>r.json()).then(d=>{ANIM.home=d;ANIM.homeBusy=false;}).catch(()=>{ANIM.homeBusy=false;});}
+// add the home moves to a preview hero's rig (once its rig and the file are both ready)
+function homeAttach(r){const R=r.m&&r.m.rig;if(!R||R.homeOk||!ANIM.home||!ANIM.ok)return;const H=HERO3D[R.key];if(!H)return;
+  if(!H.hclips){const k=H.hipsY/ANIM.home.hips;H.hclips={};
+    ANIM.home.clips.forEach(c=>{const times=new Float32Array(c.N);for(let i=0;i<c.N;i++)times[i]=i/c.fps;const tr=[];
+      for(const b in c.q)tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',times,Float32Array.from(c.q[b],x=>x/1000)));
+      if(c.p){const v=new Float32Array(c.N*3);c.p.forEach((y,i)=>{v[i*3+1]=y/1000*k;});tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,v));}
+      H.hclips[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,tr);});}
+  for(const n in H.hclips){const a=R.mixer.clipAction(H.hclips[n]);if(!HOME_LOOP.has(n)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}R.acts[n]=a;}
+  R.homeOk=true;}
+// a short speech bubble over the home preview
+let pvSayEl=null,pvSayT=0;
+function pvSay(text){if(!pvSayEl){pvSayEl=document.createElement('div');pvSayEl.className='pv-say';pvCanvas.parentNode.appendChild(pvSayEl);}
+  pvSayEl.textContent=text;pvSayEl.classList.add('on');clearTimeout(pvSayT);pvSayT=setTimeout(()=>pvSayEl.classList.remove('on'),3400);}
+function pvHeroMove(tapped){const r=pv.runner;if(!r||!r.m||!r.m.rig)return;const D=HOME[selChar];if(!D)return;homeAttach(r);
+  const R=r.m.rig,list=D.moves.filter(n=>R.acts[n]||EMOTES.includes(n)),id=list.length?pick(list):pick(EMOTES);
+  r.emote={id,t:Math.max(1.8,(R.acts[id]?R.acts[id].getClip().duration:1.8)+0.25)};
+  const line=pick(D.say);pvSay(line);
+  if(tapped){voice.unlock();voice.say(line,{char:charById(selChar),id:selChar},'en',null,2);}}
 const TEAMS=[{name:'Golden Eagles',ic:'🦅',css:'var(--gold)',hex:0xf2b631,col:'#f2b631'},{name:'Storm Sharks',ic:'🦈',css:'var(--blue)',hex:0x4fa3ff,col:'#4fa3ff'},{name:'Jungle Vipers',ic:'🐍',css:'var(--good)',hex:0x5fd08a,col:'#5fd08a'}];
 // Race modes: solo, teams (3 v 3), trio (three teams of two, 2 v 2 v 2)
 const MODES=['solo','teams','trio'];
@@ -3427,7 +3466,7 @@ function loadRig(id){const H=HERO3D[id];if(!H||H.busy||H.scene||H.fail||typeof T
   new THREE.GLTFLoader().load(H.url,g=>{let mesh=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});if(!mesh){H.busy=false;H.fail=true;return;}
     const map=mesh.material.map;if(map){map.encoding=THREE.LinearEncoding;map.__shared=true;}
     const nm=H.hdModel?mesh.material.normalMap:null;if(nm)nm.__shared=true;
-    const mat=H.hdModel?new THREE.MeshStandardMaterial({map,normalMap:nm,roughness:0.62,metalness:0,skinning:true}):new THREE.MeshLambertMaterial({map,skinning:true});mat.userData.shared=true;mesh.material.dispose();mesh.material=mat;
+    const mat=H.hdModel?new THREE.MeshStandardMaterial({map,normalMap:nm,normalScale:new THREE.Vector2(0.28,0.28),roughness:0.74,metalness:0,skinning:true}):new THREE.MeshLambertMaterial({map,skinning:true});mat.userData.shared=true;mesh.material.dispose();mesh.material=mat;
     mesh.geometry.userData.shared=true;g.scene.updateMatrixWorld(true);
     const P=new THREE.Vector3(),W=n=>{const b=g.scene.getObjectByName(n);b.getWorldPosition(P);return P.y;};
     H.hipsY=g.scene.getObjectByName('mixamorigHips').position.y;H.headY=W('mixamorigHead');H.chestY=W('mixamorigSpine2');H.chestZ=P.z;H.shY=W('mixamorigLeftArm');
@@ -3492,6 +3531,7 @@ function driveRig(m,r,mode,dt){const R=m.rig;let k='idle',a;
   else if(mode==='air'||mode==='slide')k='run';
   else if(mode==='stun')k=r.stunKind==='knock'?'fall':r.stunKind==='slip'?'spin':'dizzy';
   else if(mode==='celebrate')k='cheer';
+  if(k==='idle'&&r.home&&HOME[r.home]&&R.acts[HOME[r.home].idle])k=HOME[r.home].idle;
   if(e&&(mode==='idle'||mode==='celebrate'||mode==='set'))k=e==='point'?'wave':e;
   a=rigPlay(m,k,k==='jump'?0.55:k==='crouch'?2.3:0);
   if(k==='run'&&a)a.timeScale=clamp((2.2+r.speed*0.42)*1.25/TAU,0.6,1.9)*(r.slow>0?0.7:1);
@@ -3682,16 +3722,16 @@ if(STUDIO)studioSetup();
 function fakeRunner(){return {speed:0,stun:0,slide:0,y:0,finished:false,slow:0,boost:0,anim:Math.random()*5,spin:0,emote:null,charge:0,phase:0,shield:0,pose:'idle',world:false};}
 function rebuildPreview(emote){
   if(pv.runner&&pv.runner.m){pv.scene.remove(pv.runner.m.root);disposeModel(pv.runner.m);}
-  const f=flagCanvas(selCountry);const r=fakeRunner();r.m=buildModel(f,selChar,{lane:7,skin:skinById(mySkinId()),gear:myGear(),hq:studio.on,pv:true});if(studio.on)studioize(r.m,charById(selChar).look.skin);pv.scene.add(r.m.root);pv.runner=r;
+  const f=flagCanvas(selCountry);const r=fakeRunner();r.home=selChar;loadHomeAnims();r.m=buildModel(f,selChar,{lane:7,skin:skinById(mySkinId()),gear:myGear(),hq:studio.on,pv:true});if(studio.on)studioize(r.m,charById(selChar).look.skin);pv.scene.add(r.m.root);pv.runner=r;
   if(emote)r.emote={id:emote,t:1.8};
 }
 pvCanvas.addEventListener('pointerdown',e=>{pv.drag={x:e.clientX,r:pv.rotY};try{pvCanvas.setPointerCapture(e.pointerId);}catch(_){} });
 pvCanvas.addEventListener('pointermove',e=>{if(pv.drag){pv.rotY=pv.drag.r+(e.clientX-pv.drag.x)*0.012;}});
-['pointerup','pointercancel'].forEach(ev=>pvCanvas.addEventListener(ev,()=>{if(pv.drag)pv.base=pv.rotY;pv.drag=null;}));
+['pointerup','pointercancel'].forEach(ev=>pvCanvas.addEventListener(ev,e=>{if(pv.drag){if(ev==='pointerup'&&Math.abs(e.clientX-pv.drag.x)<6&&!pv.runner.emote)pvHeroMove(true);else pv.base=pv.rotY;}pv.drag=null;}));
 function renderPreview(dt,now){
   if(!pv.runner)return;const w=pvCanvas.clientWidth,h=pvCanvas.clientHeight;if(!w||!h)return;
   if(w!==pv.w||h!==pv.h){pv.w=w;pv.h=h;pv.r.setSize(w,h,false);pv.cam.aspect=w/h;pv.cam.updateProjectionMatrix();}
-  pv.autoT-=dt;if(pv.autoT<=0&&!pv.runner.emote){pv.runner.emote={id:pick(EMOTES),t:1.8};pv.autoT=rand(4,7);}
+  homeAttach(pv.runner);pv.autoT-=dt;if(pv.autoT<=0&&!pv.runner.emote){pvHeroMove(false);pv.autoT=rand(5,8);}
   if(!pv.drag)pv.rotY+=((pv.base==null?1.25:pv.base)+Math.sin(now/2600)*(pv.base==null?0.3:0.12)-pv.rotY)*Math.min(1,dt*0.8);
   pv.runner.m.root.rotation.y=pv.rotY;poseRunner(pv.runner,dt,now);fitPreview(w,h,dt);if(studio.on)studioIdle(pv.runner,now,true);pv.r.render(pv.scene,pv.cam);if(studio.on)studioIdle(pv.runner,now,false);
 }
