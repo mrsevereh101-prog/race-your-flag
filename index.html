@@ -2441,7 +2441,7 @@ const HOME={
 };
 const HOME_LOOP=new Set(['h_sword','h_shield','h_mutant','h_flexm','h_threat','h_strut','h_sit']);
 function loadHomeAnims(){if(ANIM.home||ANIM.homeBusy)return;ANIM.homeBusy=true;
-  fetch('models/anims_home.json?v=5').then(r=>r.json()).then(d=>{ANIM.home=d;ANIM.homeBusy=false;}).catch(()=>{ANIM.homeBusy=false;});}
+  fetch('models/anims_home.json?v=6').then(r=>r.json()).then(d=>{ANIM.home=d;ANIM.homeBusy=false;}).catch(()=>{ANIM.homeBusy=false;});}
 // add the home moves to a preview hero's rig (once its rig and the file are both ready)
 function homeAttach(r){const R=r.m&&r.m.rig;if(!R||R.homeOk||!ANIM.home||!ANIM.ok)return;const H=HERO3D[R.key];if(!H)return;
   if(!H.hclips){const k=H.hipsY/ANIM.home.hips;H.hclips={};
@@ -3453,7 +3453,7 @@ function rigKeyFor(hid,sk){if(!sk||!sk.model||!HERO3D[hid]||!HERO3D[hid].rig)ret
   if(!HERO3D[key])HERO3D[key]={url:sk.model,rig:true,hero:hid,skinModel:true};return key;}
 function hero3dReady(H){return H.rig?!!(H.scene&&ANIM.ok):!!H.geo;}
 function loadAnims(){if(ANIM.ok||ANIM.busy)return;ANIM.busy=true;
-  fetch('models/anims.json?v=5').then(r=>r.json()).then(d=>{ANIM.data=d;ANIM.ok=true;ANIM.busy=false;
+  fetch('models/anims.json?v=6').then(r=>r.json()).then(d=>{ANIM.data=d;ANIM.ok=true;ANIM.busy=false;
     Object.keys(HERO3D).forEach(id=>{if(HERO3D[id].rig&&HERO3D[id].scene)rigReady(id);});}).catch(()=>{ANIM.busy=false;});}
 // this hero's copy of every move: the shared bone turns plus its own hip height
 function rigClips(H){if(H.clips)return H.clips;const k=H.hipsY/ANIM.data.hips,out={};
@@ -3642,7 +3642,7 @@ function poseRunner(r,dt,now){
    MENU PREVIEW (second small renderer)
    ========================================================= */
 const pvCanvas=$('preview');
-{const t=document.createElement('span');t.textContent='build 5';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
+{const t=document.createElement('span');t.textContent='build 6';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
 const pv={r:new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true}),scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.1,50),runner:null,rotY:0.35,drag:null,autoT:3,w:0,h:0};
 pv.r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pv.r.setClearColor(0x000000,0);
 pv.scene.add(new THREE.HemisphereLight(0xeef1ff,0x3a2a40,1.0));{const l=new THREE.DirectionalLight(0xffffff,0.8);l.position.set(-3,4,-5);pv.scene.add(l);}
