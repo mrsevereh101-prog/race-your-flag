@@ -85,7 +85,7 @@ body.touch #ctitle{font-size:17px}
 <div id="bars"><i></i><i></i><div id="ctitle"></div></div>
 <div id="menu">
   <h1>AYITI ZOMBIES</h1><h2>Fight your way through the city</h2>
-  <div id="mapsel" style="margin:2px 0 10px;font-size:14px">Map: <select id="mapS" style="font-size:14px;padding:3px"><option value="pap">Port-au-Prince: Champ de Mars (real streets)</option><option value="old">Seaside city</option></select></div>
+  <div id="mapsel" style="margin:2px 0 10px;font-size:14px">Map: <select id="mapS" style="font-size:14px;padding:3px"><option value="pap">Port-au-Prince: Champ de Mars (real streets)</option><option value="geto">Geto: narrow footpaths (korido)</option><option value="old">Seaside city</option></select></div>
   <div><div class="hero sel" data-h="man">JEAN<small>plays first; Nadia covers you</small></div><div class="hero" data-h="girl">NADIA<small>plays first; Jean covers you</small></div></div>
   <div id="onl"><label><input type="checkbox" id="online"> Play online with friends</label> &nbsp; Room <input type="text" id="room" value="AYITI" maxlength="12"></div>
   <button id="play" disabled>LOADING…</button><div id="load"></div><div style="font-size:11px;opacity:.7;margin-top:4px">Street map data &copy; OpenStreetMap contributors</div>
@@ -140,8 +140,8 @@ const SFX={shot:()=>{noise(.16,.5,5000,400);tone(.08,.25,220,60,"square");},boom
  shotgun:()=>{noise(.32,.85,3200,180);tone(.14,.45,150,40,"square");setTimeout(()=>{noise(.05,.3,2600,1400,"highpass");setTimeout(()=>noise(.06,.3,2200,1000,"highpass"),130);},330);},step:()=>{noise(.07,.06,500,140);},pin:()=>{noise(.03,.25,5000,3500,"highpass");},pick:()=>{tone(.12,.2,700,1200,"sine");},dry:()=>{noise(.03,.2,4000,3000,"highpass");},wave:()=>{tone(.5,.2,200,400,"triangle");}};
 
 // ------------------------------------------------------------------ world map (walk grid from Blender)
-const PAP=Q.get("map")!=="old", HALF=PAP?380:165,CELL=0.5,N=HALF*4,CN=HALF*2; let START=[25,142], PW=null;
-{ const s=document.getElementById("mapS"); if(s){ s.value=PAP?"pap":"old"; s.addEventListener("change",()=>{ const u=new URLSearchParams(location.search); if(s.value==="old") u.set("map","old"); else u.delete("map"); location.search=u.toString(); }); } } let grid=null,cgrid=null; const dist=new Int16Array(CN*CN);
+const GETO=Q.get("map")==="geto", MAPD=GETO?"geto":"pap", PAP=Q.get("map")!=="old", HALF=PAP?380:165,CELL=0.5,N=HALF*4,CN=HALF*2; let START=[25,142], PW=null;
+{ const s=document.getElementById("mapS"); if(s){ s.value=GETO?"geto":PAP?"pap":"old"; s.addEventListener("change",()=>{ const u=new URLSearchParams(location.search); if(s.value!=="pap") u.set("map",s.value); else u.delete("map"); location.search=u.toString(); }); } } let grid=null,cgrid=null; const dist=new Int16Array(CN*CN);
 const STREETS=[-125,-75,-25,25,75,125];
 function gi(x,z){const i=Math.floor((x+HALF)/CELL),j=Math.floor((-z+HALF)/CELL); return (i<0||j<0||i>=N||j>=N)?-1:j*N+i;}
 function cellAt(x,z){const k=gi(x,z); return k<0?2:grid[k];}
@@ -609,7 +609,7 @@ function netHit(z,amt,dir){ const a=NET.acc.get(z.id)||[z.id,0,0,0]; a[1]+=amt; 
 function netFlushHits(){ if(!NET.acc.size) return; NET.send("h",{a:[...NET.acc.values()].map(a=>[a[0],Math.round(a[1]),a[2],a[3]])}); NET.acc.clear(); }
 async function netStart(room){ NET.room=room; try{ if(!(window.supabase&&window.supabase.createClient)) await loadScript(SUPA.lib);
     const sb=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:40}}});
-    const ch=sb.channel("az:"+(PAP?"pap:":"")+room,{config:{broadcast:{self:false},presence:{key:NET.id}}}); NET.ch=ch;
+    const ch=sb.channel("az:"+(PAP?MAPD+":":"")+room,{config:{broadcast:{self:false},presence:{key:NET.id}}}); NET.ch=ch;
     ch.on("broadcast",{event:"p"},({payload:m})=>netPlayer(m));
     ch.on("broadcast",{event:"z"},({payload:m})=>netSnap(m));
     ch.on("broadcast",{event:"h"},({payload:m})=>{ if(!NET.host||!m||!Array.isArray(m.a)) return; for(const a of m.a){ const z=zById.get(a[0]); if(z&&num(a[1])) damage(z,Math.min(a[1],3000),false,new V3(a[2]||0,0,a[3]||0)); } });
@@ -878,7 +878,7 @@ function enhance(m){ const n=m.name||""; let fine=.2,big=.25,grime=.3,env=.55;
 // ------------------------------------------------------------------ load
 const loader=new THREE.GLTFLoader(); { const dr=new THREE.DRACOLoader(); dr.setDecoderPath("lib/draco/"); loader.setDRACOLoader(dr); } let loaded=0;
 function ready(){ if(++loaded<3) return; $("play").disabled=false; $("play").textContent="PLAY"; $("load").textContent=""; resetGame(); if(Q.has("auto")) startGame(); }
-Promise.all([fetch(PAP?"pap/walk.rle":"walk.bin").then(r=>r.arrayBuffer()),fetch(PAP?"pap/world.json":"world.json").then(r=>r.json()).catch(()=>({vehicles:[],houses:[]}))]).then(a=>{ prepGrid(a[0]); buildWorld(a[1]); mkCgrid(); makeMapBase(); ready(); });
+Promise.all([fetch(PAP?MAPD+"/walk.rle":"walk.bin").then(r=>r.arrayBuffer()),fetch(PAP?MAPD+"/world.json":"world.json").then(r=>r.json()).catch(()=>({vehicles:[],houses:[]}))]).then(a=>{ prepGrid(a[0]); buildWorld(a[1]); mkCgrid(); makeMapBase(); ready(); });
 if(!TOUCH){ $("mini").addEventListener("click",toggleMap); $("bigmap").addEventListener("click",toggleMap); }
 loader.load("gun.glb",g=>{ const parts=[],hands=[]; g.scene.updateMatrixWorld(true); g.scene.traverse(o=>{ if(o.isMesh){ o.material.metalness=Math.min(o.material.metalness,.75); (/^FPS_(hand[LR]|thumb|finger|arm)/i.test(o.name)?hands:parts).push(o); } });
   parts.concat(hands).forEach(o=>{ o.applyMatrix4(new THREE.Matrix4()); const m=o.matrixWorld.clone(); o.parent.remove(o); o.matrix.identity(); o.position.set(0,0,0); o.rotation.set(0,0,0); o.scale.set(1,1,1); o.geometry.applyMatrix4(m); });
@@ -896,6 +896,6 @@ function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-last
 requestAnimationFrame(loop);
 window.GAME={throwGrenade,findWindow,explode,HM,HERO_GUN,rig,projectiles,get fpBody(){return fpBody;},get heroBody(){return heroBody;},get buddy(){return buddy;},PAP,get PW(){return PW},get START(){return START},whereAmI,get LOTS(){return LOTS},get PALMS(){return PALMS},BFACE,CHUNKS,HOUSES,VEH,MIS,hWorld,hLocal,toggleMap,floorAt,solidAt,misNew,cut,TS,TOUCH,LITE,ZM,NET,netStart,player,zombies,WEAPONS,setWeapon,spawnZombie,fire,startGame,mouse,keys,get wave(){return wave;},get kills(){return kills;},set cine(v){cine=v;},renderer,scene,camera,update};
 </script>
-<script src="faction.js?v=12"></script>
+<script src="faction.js?v=13"></script>
 </body>
 </html>
