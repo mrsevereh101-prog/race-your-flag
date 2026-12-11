@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Ayiti Zombies</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Arial,Helvetica,sans-serif;color:#fff;user-select:none}
 canvas{display:block}
@@ -33,6 +33,28 @@ canvas{display:block}
 #load{margin-top:10px;font-size:15px;color:#ffd84a}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.4) 100%)}
 #onl{margin-top:12px;font-size:16px}#onl input[type=text]{width:120px;font-size:16px;padding:4px 8px;text-transform:uppercase;border-radius:6px;border:1px solid #888;background:#111;color:#fff}
+#tkeys{display:none;margin-top:14px;font-size:13px;line-height:1.6;opacity:.85}
+#touch{position:fixed;inset:0;display:none;pointer-events:none}
+body.touch{touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.touch #touch{display:block}body.touch #keys{display:none}body.touch #tkeys{display:block}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,24,34,.5);border:2px solid rgba(255,255,255,.55);color:#fff;font-weight:bold;font-size:13px;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.tb.on{background:rgba(255,216,74,.6);color:#111}
+#tFire{right:26px;bottom:30px;width:92px;height:92px;background:rgba(216,58,42,.6);font-size:16px}
+#tScope{right:134px;bottom:22px;width:62px;height:62px}
+#tRel{right:36px;bottom:136px;width:62px;height:62px;font-size:11px}
+#tCrouch{right:128px;bottom:100px;width:58px;height:58px}
+#tWeap{right:10px;top:70px;height:36px;padding:0 14px;border-radius:18px}
+#tPause{left:50%;top:8px;width:36px;height:36px;margin-left:-18px}
+#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);display:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.45)}
+body.touch #wlist{display:none!important}
+body.touch #bl{left:50%;bottom:auto;top:50px;width:150px;margin-left:-85px;padding:3px 10px;font-size:12px}body.touch #hpbar{height:8px;margin-top:2px}
+body.touch #br{bottom:auto;top:8px;right:10px;padding:3px 10px}body.touch #ammo{font-size:20px}body.touch #wname{font-size:11px}
+body.touch #tl{font-size:13px;padding:5px 9px;left:8px;top:8px}body.touch #tl b{font-size:16px}
+body.touch #msg{font-size:22px;top:30%}
+#rot{position:fixed;inset:0;background:#05080e;display:none;align-items:center;justify-content:center;font-size:22px;text-align:center;z-index:9;padding:20px}
+@media (orientation:portrait){body.touch #rot{display:flex}}
+@media (max-height:520px){#menu h1{font-size:30px}#menu h2{font-size:13px;margin-bottom:6px}.hero{padding:7px 18px;font-size:15px;margin:4px 8px}.hero small{font-size:11px}#play{margin-top:8px;padding:9px 44px;font-size:20px}#onl{margin-top:6px;font-size:13px}#keys,#tkeys{margin-top:6px;font-size:11px;line-height:1.4}#load{margin-top:4px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -45,6 +67,10 @@ canvas{display:block}
   <div id="br" class="panel"><div id="wname"></div><div id="ammo"></div></div>
   <div id="msg"></div>
 </div>
+<div id="touch"><div id="joy"><i></i></div>
+  <div class="tb" id="tFire" data-b="fire">FIRE</div><div class="tb" id="tScope" data-b="scope">AIM</div><div class="tb" id="tRel" data-b="reload">RELOAD</div>
+  <div class="tb" id="tCrouch" data-b="crouch">HIDE</div><div class="tb" id="tWeap" data-b="weapon">NEXT GUN</div><div class="tb" id="tPause" data-b="pause">II</div></div>
+<div id="rot">Turn your phone sideways to play</div>
 <div id="menu">
   <h1>AYITI ZOMBIES</h1><h2>Fight your way through the city</h2>
   <div><div class="hero sel" data-h="man">JEAN<small>plays first; Nadia covers you</small></div><div class="hero" data-h="girl">NADIA<small>plays first; Jean covers you</small></div></div>
@@ -52,6 +78,7 @@ canvas{display:block}
   <button id="play" disabled>LOADING…</button><div id="load"></div>
   <div id="keys">W A S D move &nbsp;·&nbsp; Mouse aim &nbsp;·&nbsp; Left click shoot &nbsp;·&nbsp; Right click scope / zoom &nbsp;·&nbsp; R reload &nbsp;·&nbsp; Shift run &nbsp;·&nbsp; X crouch / hide<br>
   1 Rifle &nbsp; 2 Grenade launcher &nbsp; 3 Bazooka &nbsp; 4 Laser &nbsp; 5 Lightning gun &nbsp;·&nbsp; C movie camera &nbsp;·&nbsp; H hide screen text &nbsp;·&nbsp; Esc pause</div>
+  <div id="tkeys">Left thumb: move (push far to run) &nbsp;&middot;&nbsp; Right thumb: drag to look<br>FIRE shoots, and you can drag it to aim &nbsp;&middot;&nbsp; AIM zooms &nbsp;&middot;&nbsp; HIDE crouches</div>
 </div>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
@@ -62,16 +89,17 @@ canvas{display:block}
 "use strict";
 const $=id=>document.getElementById(id), R=(a,b)=>a+Math.random()*(b-a), V3=THREE.Vector3;
 const Q=new URLSearchParams(location.search);
+const TOUCH=!Q.has("desktop")&&(Q.has("touch")||(window.matchMedia&&matchMedia("(pointer:coarse)").matches)), LITE=TOUCH||Q.has("lite"), MAXZ=LITE?26:75;
 // ------------------------------------------------------------------ renderer / scene
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.setSize(innerWidth,innerHeight);
+const renderer=new THREE.WebGLRenderer({antialias:!LITE,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio,LITE?1.25:1.5)); renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.72;
 renderer.shadowMap.enabled=!Q.has("noshadow"); renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.insertBefore(renderer.domElement,document.body.firstChild);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc4e4); scene.fog=new THREE.Fog(0xb4c8d8,160,1300);
 const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,0.03,1500); camera.rotation.order="YXZ"; scene.add(camera);
 scene.add(new THREE.HemisphereLight(0xcfe6ff,0x6b6455,0.38));
-const sun=new THREE.DirectionalLight(0xffe2b8,2.5); sun.castShadow=true; sun.shadow.mapSize.set(4096,4096); sun.shadow.radius=2.5;
+const sun=new THREE.DirectionalLight(0xffe2b8,2.5); sun.castShadow=true; sun.shadow.mapSize.set(LITE?1024:4096,LITE?1024:4096); sun.shadow.radius=2.5;
 const sc=sun.shadow.camera; sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.near=1;sc.far=400; sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.05;
 scene.add(sun); scene.add(sun.target);
 // realistic sky + reflections of that sky on every surface
@@ -265,7 +293,7 @@ const bands=new THREE.Group(); rig.add(bands);
 const zombies=[],projectiles=[],fx=[],pickups=[],zById=new Map(); let kills=0,wave=0,toSpawn=[],spawnT=0,waveT=2,running=false,paused=true,cine=false,hudOn=true,time=0,flowT=0,hurtA=0,shake=0,groanT=2,noiseT=0,nextId=1,netLeft=0,pushMsgT=0,stealthTxt="";
 const FIELD0=dist, TYPES=Object.keys(ZT);
 let heroBody=null,buddy=null; const buddyS={pos:new V3(),yaw:0,cd:0,ph:0};
-const keys={},mouse={l:false,r:false};
+const keys={},mouse={l:false,r:false},TS={jx:0,jy:0,run:false,joy:-1,ox:0,oy:0,look:new Map()};
 function showMsg(t,ms){const m=$("msg"); m.textContent=t; m.style.opacity=1; clearTimeout(showMsg.t); showMsg.t=setTimeout(()=>m.style.opacity=0,ms||2200);}
 function hud(){ $("kills").textContent=kills; $("wave").textContent=wave; $("left").textContent=zombies.filter(z=>!z.dead).length+(NET.client?netLeft:toSpawn.length); $("hpnum").textContent=Math.max(0,Math.ceil(player.hp)); $("hpfill").style.width=Math.max(0,player.hp)+"%"; $("hpfill").style.background=player.hp>50?"#4f6":player.hp>25?"#fc3":"#f43";
   const w=W(); $("wname").textContent=w.name+(reloadT>0?"  — reloading":""); $("ammo").textContent=w.energy?Math.ceil(w.ammo)+"%":w.ammo+" | "+w.res;
@@ -379,8 +407,8 @@ function animZ(z,moving,angry){ const u=z.m.userData,s=Math.sin(z.ph),b=u.base; 
 function update(dt){ time+=dt;
   // --- look / move (a crowd of zombies slows you down and pushes you back)
   let near=0,cx=0,cz=0; for(const z of zombies){ if(z.dead) continue; const d=Math.hypot(z.m.position.x-player.pos.x,z.m.position.z-player.pos.z); if(d<1.55){ near++; cx+=z.m.position.x; cz+=z.m.position.z; } }
-  const mob=near>=3&&player.alive, run=(keys.ShiftLeft||keys.ShiftRight)&&!player.crouch, spd=(run?7.2:4.6)*(scoped?.5:1)*(player.crouch?.5:1)*(mob?.5:1);
-  let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0), mz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
+  const mob=near>=3&&player.alive, run=(keys.ShiftLeft||keys.ShiftRight||TS.run)&&!player.crouch, spd=(run?7.2:4.6)*(scoped?.5:1)*(player.crouch?.5:1)*(mob?.5:1);
+  let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0), mz=(keys.KeyS?1:0)-(keys.KeyW?1:0); if(TS.jx||TS.jy){ mx=TS.jx; mz=TS.jy; }
   if(Q.has("demo")){ mz=-1; } const ml=Math.hypot(mx,mz); if(ml>0&&player.alive){ mx/=ml; mz/=ml; const s=Math.sin(player.yaw),c=Math.cos(player.yaw); moveWithCollision(player.pos,(mx*c+mz*s)*spd*dt,(mz*c-mx*s)*spd*dt,.32); player.bob+=dt*(run?13:9.5); }
   if(mob){ const ax=player.pos.x-cx/near,az=player.pos.z-cz/near,L=Math.hypot(ax,az)||1,f=13*(near-2); player.kvx+=ax/L*f*dt; player.kvz+=az/L*f*dt; shake=Math.max(shake,.07); pushMsgT-=dt; if(pushMsgT<=0){ showMsg("THEY ARE PUSHING YOU BACK!",1300); pushMsgT=7; } }
   if(player.kvx||player.kvz){ moveWithCollision(player.pos,player.kvx*dt,player.kvz*dt,.32); const k=Math.exp(-dt*5); player.kvx*=k; player.kvz*=k; if(Math.abs(player.kvx)+Math.abs(player.kvz)<.05) player.kvx=player.kvz=0; }
@@ -404,7 +432,7 @@ function update(dt){ time+=dt;
   rig.visible=!cine&&!(scoped&&w.scope&&camera.fov<30);
   // --- waves (only the host makes zombies)
   const alive=zombies.reduce((n,z)=>n+(z.dead?0:1),0);
-  if(!NET.client){ if(toSpawn.length){ spawnT-=dt; if(spawnT<=0&&alive<75){ const p=spawnPoint(); if(p){ spawnZombie(toSpawn.shift(),p[0],p[1]); hud(); } spawnT=.22; } }
+  if(!NET.client){ if(toSpawn.length){ spawnT-=dt; if(spawnT<=0&&alive<MAXZ){ const p=spawnPoint(); if(p){ spawnZombie(toSpawn.shift(),p[0],p[1]); hud(); } spawnT=.22; } }
     else if(alive===0&&running){ waveT-=dt; if(waveT<=0){ startWave(); waveT=4; } } }
   // --- zombies
   groanT-=dt; if(groanT<=0&&alive){ SFX.groan(); groanT=R(.8,2.6); }
@@ -471,17 +499,32 @@ function resetGame(){ clearZombies(); projectiles.forEach(p=>scene.remove(p.m));
   buddy=buildHero(player.hero==="man"?"girl":"man"); scene.add(buddy); buddyS.pos.set(26.5,0,144); buddyS.yaw=Math.PI; setWeapon(0); flowField(player.pos.x,player.pos.z,FIELD0); hud(); }
 function startGame(){ audioInit(); if(AC&&AC.state==="suspended") AC.resume(); if(!running||!player.alive){ resetGame(); running=true; } paused=false; $("menu").style.display="none";
   if(($("online").checked||Q.has("online"))&&!NET.ch) netStart((Q.get("room")||$("room").value||"AYITI").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,12)||"AYITI");
-  const c=renderer.domElement; if(c.requestPointerLock&&!Q.has("nolock")){ try{ const r=c.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} } }
+  if(TOUCH){ try{ const d=document.documentElement, f=d.requestFullscreen&&d.requestFullscreen(); if(f&&f.then) f.then(()=>{ try{ const o=screen.orientation.lock("landscape"); if(o&&o.catch) o.catch(()=>{}); }catch(e){} }).catch(()=>{}); }catch(e){} }
+  const c=renderer.domElement; if(c.requestPointerLock&&!Q.has("nolock")&&!TOUCH){ try{ const r=c.requestPointerLock(); if(r&&r.catch) r.catch(()=>{}); }catch(e){} } }
 
 // ------------------------------------------------------------------ input
 addEventListener("keydown",e=>{ if(e.target&&e.target.tagName==="INPUT") return; keys[e.code]=true; if(paused) return; if(e.code>="Digit1"&&e.code<="Digit5") setWeapon(+e.code[5]-1); if(e.code==="KeyR") startReload(); if(e.code==="KeyC"){ cine=!cine; } if(e.code==="KeyX"){ player.crouch=!player.crouch; } if(e.code==="KeyH"){ hudOn=!hudOn; ["tl","wlist","bl","br"].forEach(i=>$(i).style.display=hudOn?"block":"none"); } if(e.code==="Tab") e.preventDefault(); });
 addEventListener("keyup",e=>keys[e.code]=false);
-addEventListener("mousedown",e=>{ if(paused) return; if(e.button===0) mouse.l=true; if(e.button===2) mouse.r=true; });
+addEventListener("mousedown",e=>{ if(paused||TOUCH) return; if(e.button===0) mouse.l=true; if(e.button===2) mouse.r=true; });
 addEventListener("mouseup",e=>{ if(e.button===0) mouse.l=false; if(e.button===2) mouse.r=false; });
 addEventListener("contextmenu",e=>e.preventDefault());
+// touch controls (phones and tablets): left thumb moves, right thumb looks, buttons do the rest
+if(TOUCH){ document.body.classList.add("touch"); const joy=$("joy"), knob=joy.firstElementChild, held=new Map();
+  const btn={ fire:on=>{ mouse.l=on; }, scope:on=>{ if(on){ mouse.r=!mouse.r; $("tScope").classList.toggle("on",mouse.r); } }, reload:on=>{ if(on) startReload(); },
+    crouch:on=>{ if(on){ player.crouch=!player.crouch; $("tCrouch").classList.toggle("on",player.crouch); } }, weapon:on=>{ if(on){ setWeapon((wi+1)%5); mouse.r=false; $("tScope").classList.remove("on"); } },
+    pause:on=>{ if(on){ paused=true; mouse.l=mouse.r=false; TS.jx=TS.jy=0; TS.joy=-1; TS.look.clear(); joy.style.display="none"; $("tScope").classList.remove("on"); $("menu").style.display="flex"; $("play").textContent="RESUME"; } } };
+  addEventListener("touchstart",e=>{ if(paused) return; e.preventDefault(); for(const t of e.changedTouches){ const el=t.target&&t.target.closest?t.target.closest("[data-b]"):null;
+      if(el){ const b=el.dataset.b; btn[b](true); held.set(t.identifier,b); if(b==="fire") TS.look.set(t.identifier,[t.clientX,t.clientY]); }
+      else if(t.clientX<innerWidth*.42&&TS.joy<0){ TS.joy=t.identifier; TS.ox=t.clientX; TS.oy=t.clientY; joy.style.display="block"; joy.style.left=t.clientX+"px"; joy.style.top=t.clientY+"px"; knob.style.transform=""; }
+      else TS.look.set(t.identifier,[t.clientX,t.clientY]); } },{passive:false});
+  addEventListener("touchmove",e=>{ if(paused) return; e.preventDefault(); for(const t of e.changedTouches){
+      if(t.identifier===TS.joy){ let dx=(t.clientX-TS.ox)/55, dy=(t.clientY-TS.oy)/55; const L=Math.hypot(dx,dy); if(L>1){ dx/=L; dy/=L; } TS.jx=Math.abs(dx)<.15?0:dx; TS.jy=Math.abs(dy)<.15?0:dy; TS.run=L>.92; knob.style.transform="translate("+dx*34+"px,"+dy*34+"px)"; }
+      else if(TS.look.has(t.identifier)){ const q=TS.look.get(t.identifier), s=.0052*(camera.fov/74); player.yaw-=(t.clientX-q[0])*s; player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-(t.clientY-q[1])*s)); q[0]=t.clientX; q[1]=t.clientY; } } },{passive:false});
+  const end=e=>{ for(const t of e.changedTouches){ if(t.identifier===TS.joy){ TS.joy=-1; TS.jx=TS.jy=0; TS.run=false; joy.style.display="none"; } TS.look.delete(t.identifier); const b=held.get(t.identifier); if(b){ btn[b](false); held.delete(t.identifier); } } };
+  addEventListener("touchend",end); addEventListener("touchcancel",end); }
 addEventListener("wheel",e=>{ if(!paused) setWeapon((wi+(e.deltaY>0?1:4))%5); });
 addEventListener("mousemove",e=>{ if(paused||document.pointerLockElement!==renderer.domElement) return; const s=.0022*(camera.fov/74); player.yaw-=e.movementX*s; player.pitch=Math.max(-1.45,Math.min(1.45,player.pitch-e.movementY*s)); });
-document.addEventListener("pointerlockchange",()=>{ if(document.pointerLockElement!==renderer.domElement&&running&&player.alive&&!Q.has("nolock")){ paused=true; mouse.l=mouse.r=false; $("menu").style.display="flex"; $("play").textContent="RESUME"; } });
+document.addEventListener("pointerlockchange",()=>{ if(document.pointerLockElement!==renderer.domElement&&running&&player.alive&&!Q.has("nolock")&&!TOUCH){ paused=true; mouse.l=mouse.r=false; $("menu").style.display="flex"; $("play").textContent="RESUME"; } });
 document.querySelectorAll(".hero").forEach(h=>h.onclick=()=>{ if(running&&player.alive) return; document.querySelectorAll(".hero").forEach(x=>x.classList.remove("sel")); h.classList.add("sel"); player.hero=h.dataset.h; });
 $("play").onclick=startGame;
 
@@ -503,7 +546,7 @@ function enhance(m){ const n=m.name||""; let fine=.2,big=.25,grime=.3,env=.55;
   else if(/wall|cathedral|white_trim/.test(n)){ m.roughness=.88; fine=.13; big=.26; grime=.55; env=.4; }
   else if(/tin/.test(n)){ m.roughness=.48; m.metalness=.65; fine=.22; big=.45; grime=.25; env=.9; }
   else if(/leaf|palm|flamboyant|bougain|banana/.test(n)){ m.roughness=.7; fine=.3; big=.3; grime=0; env=.4; }
-  m.envMapIntensity=env;
+  m.envMapIntensity=env; if(LITE){ m.needsUpdate=true; return; }      // phones skip the detail shader
   m.onBeforeCompile=sh=>{ sh.uniforms.uDet=DET; sh.uniforms.uAmt={value:new THREE.Vector3(fine,big,grime)};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 vWP; varying vec3 vWN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D uDet; uniform vec3 uAmt; varying vec3 vWP; varying vec3 vWN;\nfloat triN(float s){ vec3 w=abs(vWN); w/=(w.x+w.y+w.z+0.0001); return texture2D(uDet,vWP.yz*s).r*w.x+texture2D(uDet,vWP.xz*s).r*w.y+texture2D(uDet,vWP.xy*s).r*w.z; }")
@@ -527,7 +570,7 @@ loader.load("city_small.glb",g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.castShad
 let last=performance.now();
 function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-last)/1000); last=now; if(!paused&&grid) update(dt); renderer.render(scene,camera); }
 requestAnimationFrame(loop);
-window.GAME={ZM,NET,netStart,player,zombies,WEAPONS,setWeapon,spawnZombie,fire,startGame,mouse,keys,get wave(){return wave;},get kills(){return kills;},set cine(v){cine=v;},renderer,scene,camera,update};
+window.GAME={TS,TOUCH,LITE,ZM,NET,netStart,player,zombies,WEAPONS,setWeapon,spawnZombie,fire,startGame,mouse,keys,get wave(){return wave;},get kills(){return kills;},set cine(v){cine=v;},renderer,scene,camera,update};
 </script>
 </body>
 </html>
