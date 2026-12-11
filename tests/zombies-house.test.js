@@ -4,7 +4,7 @@ const dir=process.argv[2]||path.join(__dirname,'..','zombies');
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const a=html.indexOf('const HALF=165'), b=html.indexOf('// BUILDING-LOGIC-END'); const c=html.indexOf('function buildHouse()');
 let code=html.slice(a,b)+html.slice(b,c);
-code+='\n;module.exports={prepGrid,flowField,steer,FIELD_ST,STAIR,bSolid,wall1,settle,moveE,navDir,wallDist,clearLine,solidAt,cellAt,inR,BW,BX,BZ,FLOOR,get grid(){return grid},get cgrid(){return cgrid},CN,UG,UGW,UGH};';
+code+='\n;module.exports={prepGrid,flowField,steer,FIELD_ST,STAIR,bSolid,wall1,settle,moveE,navDir,wallDist,clearLine,solidAt,cellAt,inR,BW,BX,BZ,FLOOR,get grid(){return grid},get cgrid(){return cgrid},CN,UG,UGW,UGH,houseSplit,blockedE,ugIdx};';
 const m={exports:{}}; new Function('module','Math',code)(m,Math); const G=m.exports;
 G.prepGrid(fs.readFileSync(path.join(dir,'walk.bin')).buffer.slice(0)); G.flowField(G.STAIR.x,G.STAIR.z,G.FIELD_ST);
 let fails=0,pass=0; const ok=(c,msg)=>{ if(c) pass++; else { fails++; console.log('FAIL',msg); } };
@@ -51,4 +51,15 @@ ok(G.clearLine(0,70,0,60,1.2,1.2),'line through the open door is clear');
 ok(G.clearLine(3.2,66,3.2,76,G.FLOOR+1.66,1.2),'line from upstairs window down to the street is clear');
 // 6. settle
 { const e={lvl:0}; G.settle(e,-3.75,62+2.4); ok(e.fy<.2&&e.lvl===0,'bottom of the stairs is low'); G.settle(e,-3.75,62-2.9); ok(e.fy>2.7&&e.lvl===1,'top of the stairs is upstairs'); }
+// 7. fixes from the second review
+ok(G.UG[G.ugIdx(-2.75,62)]===1&&G.UG[G.ugIdx(-3.75,64.75)]===1,'the upstairs path grid marks the stair rails as blocked');
+ok(G.blockedE(-4.75,62,.1,0),'nobody can stand inside a house wall');
+ok(G.houseSplit(1.5,1,67.6,1.5,1,66.1),'a zombie outside cannot hit you through the front wall');
+ok(!G.houseSplit(0,1,68,0,1,65.5),'but it can through the open door');
+ok(G.houseSplit(2,3.2,62,2,1,62),'an explosion upstairs does not reach through the floor');
+ok(G.blockedE(0,67.2,.3,0,true)&&!G.blockedE(0,67.2,.3,0,false),'giant zombies wait outside the door, normal ones walk in');
+{ let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; }; let bad=0;
+  for(let n=0;n<150;n++){ const e={lvl:0,fy:0}; let p; do{ p={x:-8+rnd()*16,z:70+rnd()*8}; }while(G.blockedE(p.x,p.z,.3,0)); let tx,tz; do{ tx=-4+rnd()*8.4; tz=58+rnd()*8; }while(G.wall1(tx,tz)||G.wall1(tx+.3,tz+.3)||G.wall1(tx-.3,tz-.3)||G.wall1(tx+.3,tz-.3)||G.wall1(tx-.3,tz+.3)||(tx<-2.4&&tz<65));
+    const p0={...p}; const t=walk(e,p,{pos:{x:tx,z:tz},lvl:1},60); if(t<0){ bad++; if(process.env.V) console.log('stuck',p0.x.toFixed(2),p0.z.toFixed(2),'->',tx.toFixed(2),tz.toFixed(2),'at',p.x.toFixed(2),p.z.toFixed(2),'lvl',e.lvl,e.fy.toFixed(2)); } }
+  ok(bad===0,'150 random chases from the street to random upstairs spots all arrive ('+bad+' stuck)'); }
 console.log(pass+' passed, '+fails+' failed'); process.exit(fails?1:0);
