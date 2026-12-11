@@ -159,23 +159,24 @@ function steer(x,z,out,F,tx,tz){ // direction toward a target along its flow fie
   if(!bi&&!bj) return false; out.x=(i+bi+.5-HALF)-x; out.z=-(j+bj+.5-HALF)-z; return true; }
 // ------------------------------------------------------------------ the safe house: a two-floor house in the plaza you can walk into, climb, and shoot from
 // BUILDING-LOGIC-START
-const BX=0,BZ=62,FLOOR=3.2,CORR_X=BX-4.75;                  // u = x-BX (west -, east +), v = z-BZ (south -, north + = door side)
-const STAIR={x:BX-4.5,z:BZ+2.5}, RAMP_BOT={x:BX-4.75,z:BZ+2.25};
-const BW={inside:[-5.5,5.5,-4.5,4.5], hole:[-5.5,-4,-3,2.5], side:[-4,-3.5,-4.5,1], under:[-5.5,-4,-4.5,-3],
-  rail:[[-4,-3.8,-2.8,2.7],[-5.5,-3.8,2.5,2.7]], railHit:[[-4,-3.5,-2.8,2.7],[-5.5,-3.5,2.5,3]],
-  crates:[[2,3.5,-4,-2.5,1],[3.5,5,-4.5,-3.5,.8],[-2.5,-1.5,1.5,2.5,.9]]};
-const UPW=[4.25,5.45], LOWW=[1,2.2];                        // window heights: upstairs (sill 1.05 m above that floor, so crouching hides you) and downstairs
-const OPEN={N:[[-1,1,0,2.4],[2.5,4,...LOWW],[-4,-2.5,...LOWW],[-4.6,-3,...UPW],[-.8,.8,...UPW],[3,4.6,...UPW]],
-  S:[[1.5,3,...LOWW],[-2.8,-1.2,...UPW],[1.2,2.8,...UPW]], E:[[-1,.5,...LOWW],[-3.2,-1.6,...UPW],[1,2.6,...UPW]], W:[[-4.2,-3.2,...UPW],[2.9,4.1,...UPW]]};
+// the house fits the open aisle between the two market halls (their floors start 5 m either side, their roofs 6.2 m up)
+const BX=0,BZ=62,FLOOR=2.9,SLAB=FLOOR-.3,CEIL=FLOOR+2.9,HW=5,IW=4.5,HD=5,ID=4.5,CORR_X=BX-3.75;   // u = x-BX (west -, east +), v = z-BZ (south -, north + = door side)
+const STAIR={x:BX-3.5,z:BZ+2.5}, RAMP_BOT={x:BX-3.75,z:BZ+2.25};
+const BW={inside:[-IW,IW,-ID,ID], hole:[-4.5,-3,-3,2.5], side:[-3,-2.5,-4.5,1], under:[-4.5,-3,-4.5,-3],
+  rail:[[-3,-2.8,-2.8,2.7],[-4.5,-2.8,2.5,2.7]], railHit:[[-3,-2.5,-2.8,2.7],[-4.5,-2.5,2.5,3]],
+  crates:[[1,2.5,-4,-2.5,1],[2.5,4,-4.5,-3.5,.8],[-1.5,-.5,1.5,2.5,.9]]};
+const UPW=[FLOOR+1.05,FLOOR+2.25], LOWW=[1,2.2];            // window heights: upstairs (sill 1.05 m above that floor, so crouching hides you) and downstairs
+const OPEN={N:[[-1,1,0,2.4],[1.6,3,...LOWW],[-3.1,-1.7,...LOWW],[-3.9,-2.5,...UPW],[-.7,.7,...UPW],[2.5,3.9,...UPW]],
+  S:[[1,2.3,...LOWW],[-2.4,-1,...UPW],[1,2.4,...UPW]], E:[[-1,.5,...LOWW],[-3.2,-1.6,...UPW],[1,2.6,...UPW]], W:[[-4.2,-3.2,...UPW],[2.9,4.1,...UPW]]};
 function inR(u,v,r){ return u>=r[0]&&u<=r[1]&&v>=r[2]&&v<=r[3]; }
-function inBB(x,z){ return Math.abs(x-BX)<=6.5&&Math.abs(z-BZ)<=5.5; }
+function inBB(x,z){ return Math.abs(x-BX)<=HW+.5&&Math.abs(z-BZ)<=HD+.5; }
 function rampH(v){ return Math.max(0,Math.min(1,(2.5-v)/5.5))*FLOOR; }
-function bSolid(x,y,z){ const u=x-BX,v=z-BZ; if(u<-6||u>6||v<-5||v>5||y<0) return false;      // is this point inside the house's walls, floors or stairs?
-  if(!inR(u,v,BW.inside)){ if(y>7.1) return false; if(y>=6.4) return true; const w=v>=4.5?"N":v<=-4.5?"S":u>=5.5?"E":"W", s=(w==="N"||w==="S")?u:v;
+function bSolid(x,y,z){ const u=x-BX,v=z-BZ; if(u<-HW||u>HW||v<-HD||v>HD||y<0) return false;      // is this point inside the house's walls, floors or stairs?
+  if(!inR(u,v,BW.inside)){ if(y>CEIL+.32) return false; if(y>=CEIL) return true; const w=v>=ID?"N":v<=-ID?"S":u>=IW?"E":"W", s=(w==="N"||w==="S")?u:v;
     for(const o of OPEN[w]) if(s>o[0]&&s<o[1]&&y>o[2]&&y<o[3]) return false; return true; }
-  if(y>6.6) return false; if(y>=6.4) return true;
-  if(y>=2.9&&y<=FLOOR) return !inR(u,v,BW.hole);
-  if(y<2.9&&(inR(u,v,BW.side)||inR(u,v,BW.under))) return true;
+  if(y>CEIL+.2) return false; if(y>=CEIL) return true;
+  if(y>=SLAB&&y<=FLOOR) return !inR(u,v,BW.hole);
+  if(y<SLAB&&(inR(u,v,BW.side)||inR(u,v,BW.under))) return true;
   if(inR(u,v,BW.hole)&&y<rampH(v)) return true;
   if(y>FLOOR&&y<FLOOR+1&&(inR(u,v,BW.rail[0])||inR(u,v,BW.rail[1]))) return true;
   for(const c of BW.crates) if(y<c[4]&&inR(u,v,c)) return true;
@@ -185,16 +186,16 @@ function inHole(x,z){ return inR(x-BX,z-BZ,BW.hole); }
 function settle(e,x,z){ if(inHole(x,z)){ e.fy=rampH(z-BZ); e.lvl=e.fy>=1.6?1:0; } else e.fy=e.lvl?FLOOR:0; }   // floor height under someone (stairs, upstairs or the ground)
 function blockedE(x,z,r,l){ return l===1?(wall1(x,z)||wall1(x-r,z-r)||wall1(x+r,z-r)||wall1(x-r,z+r)||wall1(x+r,z+r)):blocked(x,z,r); }
 function moveE(p,dx,dz,r,e){ const l=e.lvl|0; if(!blockedE(p.x+dx,p.z,r,l)) p.x+=dx; if(!blockedE(p.x,p.z+dz,r,l)) p.z+=dz; settle(e,p.x,p.z); }
-function bakeBuilding(){ for(let x=BX-6+.25;x<BX+6;x+=.5) for(let z=BZ-5+.25;z<BZ+5;z+=.5){ const k=gi(x,z); if(k<0) continue; const u=x-BX,v=z-BZ;   // the ground floor goes into the walk grid
-    let c=0; if(!inR(u,v,BW.inside)){ if(!(v>4.5&&Math.abs(u)<1)) c=3; } else if(inR(u,v,BW.side)||inR(u,v,BW.under)) c=3; else if(BW.crates.some(r=>inR(u,v,r))) c=1; grid[k]=c; } }
+function bakeBuilding(){ for(let x=BX-HW+.25;x<BX+HW;x+=.5) for(let z=BZ-HD+.25;z<BZ+HD;z+=.5){ const k=gi(x,z); if(k<0) continue; const u=x-BX,v=z-BZ;   // the ground floor goes into the walk grid
+    let c=0; if(!inR(u,v,BW.inside)){ if(!(v>ID&&Math.abs(u)<1)) c=3; } else if(inR(u,v,BW.side)||inR(u,v,BW.under)) c=3; else if(BW.crates.some(r=>inR(u,v,r))) c=1; grid[k]=c; } }
 function solidAt(x,y,z){ const c=cellAt(x,z); if(c===2) return y<9; return inBB(x,z)&&bSolid(x,y,z); }
 function segHit(ax,ay,az,bx,by,bz,step){ const dx=bx-ax,dy=by-ay,dz=bz-az,L=Math.hypot(dx,dy,dz), near=inBB(ax,az)||inBB(bx,bz)||segNearBB(ax,az,bx,bz), n=Math.max(1,Math.ceil(L/(near?.1:(step||.4))));
   for(let i=1;i<=n;i++){ const f=i/n; if(solidAt(ax+dx*f,ay+dy*f,az+dz*f)) return f; } return -1; }
 function segNearBB(ax,az,bx,bz){ const t=Math.max(0,Math.min(1,((BX-ax)*(bx-ax)+(BZ-az)*(bz-az))/(((bx-ax)**2+(bz-az)**2)||1))); return Math.hypot(ax+(bx-ax)*t-BX,az+(bz-az)*t-BZ)<9; }
 // upstairs walking grid (0.5 m cells) so zombies upstairs find their way around the stair rail
-const UGW=22,UGH=18,UG=new Uint8Array(UGW*UGH),UGQ=new Int16Array(UGW*UGH),UG_DOWN=new Int16Array(UGW*UGH);
-function ugIdx(x,z){ const i=Math.floor((x-BX+5.5)*2),j=Math.floor((z-BZ+4.5)*2); return (i<0||j<0||i>=UGW||j>=UGH)?-1:j*UGW+i; }
-function ugX(i){ return BX-5.5+(i+.5)*.5; } function ugZ(j){ return BZ-4.5+(j+.5)*.5; }
+const UGW=18,UGH=18,UG=new Uint8Array(UGW*UGH),UGQ=new Int16Array(UGW*UGH),UG_DOWN=new Int16Array(UGW*UGH);
+function ugIdx(x,z){ const i=Math.floor((x-BX+IW)*2),j=Math.floor((z-BZ+ID)*2); return (i<0||j<0||i>=UGW||j>=UGH)?-1:j*UGW+i; }
+function ugX(i){ return BX-IW+(i+.5)*.5; } function ugZ(j){ return BZ-ID+(j+.5)*.5; }
 for(let k=0;k<UGW*UGH;k++){ const x=ugX(k%UGW),z=ugZ(k/UGW|0),r=.3; UG[k]=(wall1(x-r,z-r)||wall1(x+r,z-r)||wall1(x-r,z+r)||wall1(x+r,z+r))?1:0; }
 function ugBFS(x,z,F){ F.fill(-1); let s=ugIdx(x,z); if(s<0) return; if(UG[s]){ let b=-1,bd=1e9; const si=s%UGW,sj=s/UGW|0; for(let k=0;k<UGW*UGH;k++){ if(UG[k]) continue; const d=(k%UGW-si)**2+((k/UGW|0)-sj)**2; if(d<bd){bd=d;b=k;} } s=b; }
   let h=0,t=0; UGQ[t++]=s; F[s]=0; while(h<t){ const k=UGQ[h++],i=k%UGW,j=k/UGW|0,d=F[k]+1;
@@ -209,7 +210,7 @@ const FIELD_ST=new Int16Array(CN*CN);
 function ugField(tg,now){ if(!tg.ug){ tg.ug=new Int16Array(UGW*UGH); tg.ugT=-9; } if(now-tg.ugT>.3){ ugBFS(tg.pos.x,tg.pos.z,tg.ug); tg.ugT=now; } return tg.ug; }
 function navDir(e,x,z,tg,out,now){ const tl=tg.lvl|0,tx=tg.pos.x,tz=tg.pos.z;      // which way to walk toward a target, using the stairs when floors differ
   if(e.lvl===1){ if(tl===1){ if(!ugSteer(x,z,out,ugField(tg,now),tx,tz)){ out.x=tx-x; out.z=tz-z; } } else if(!ugSteer(x,z,out,UG_DOWN,RAMP_BOT.x,RAMP_BOT.z)){ out.x=RAMP_BOT.x-x; out.z=RAMP_BOT.z-z; } return true; }
-  if(tl===1){ const u=x-BX,v=z-BZ; if(u>=-5.5&&u<=-4&&v>=-3&&v<=3.6){ out.x=(CORR_X-x)*2; out.z=-1; return true; }
+  if(tl===1){ const u=x-BX,v=z-BZ; if(inR(u,v,BW.hole)||(u>=BW.hole[0]&&u<=BW.hole[1]&&v>=2.5&&v<=3.6)){ out.x=(CORR_X-x)*2; out.z=-1; return true; }
     if(!steer(x,z,out,FIELD_ST,STAIR.x,STAIR.z)){ out.x=STAIR.x-x; out.z=STAIR.z-z; } return true; }
   if(!steer(x,z,out,tg.field,tx,tz)){ out.x=tx-x; out.z=tz-z; } return true; }
 // BUILDING-LOGIC-END
@@ -221,25 +222,25 @@ function buildHouse(){ const g=new THREE.Group(); g.position.set(BX,0,BZ);
   const wallSeg=(w,a,b,t0,t1)=>{ // one wall with its window and door holes, cut into boxes
     const ops=OPEN[w], cuts=[a,b]; ops.forEach(o=>cuts.push(o[0],o[1])); cuts.sort((p,q)=>p-q);
     for(let i=0;i<cuts.length-1;i++){ const s0=Math.max(a,cuts[i]),s1=Math.min(b,cuts[i+1]); if(s1-s0<.01) continue; const m=(s0+s1)/2;
-      let ys=[[0,3.2],[3.2,6.4]]; for(const o of ops) if(m>o[0]&&m<o[1]){ const nx=[]; for(const [y0,y1] of ys){ if(o[3]<=y0||o[2]>=y1){ nx.push([y0,y1]); continue; } if(o[2]>y0) nx.push([y0,o[2]]); if(o[3]<y1) nx.push([o[3],y1]); } ys=nx; }
-      for(const [y0,y1] of ys){ if(y1-y0<.01) continue; const col=y0<3.1?LOW:UP; if(w==="N"||w==="S") add(s0,s1,y0,y1,t0,t1,col); else add(t0,t1,y0,y1,s0,s1,col); } }
+      let ys=[[0,FLOOR],[FLOOR,CEIL]]; for(const o of ops) if(m>o[0]&&m<o[1]){ const nx=[]; for(const [y0,y1] of ys){ if(o[3]<=y0||o[2]>=y1){ nx.push([y0,y1]); continue; } if(o[2]>y0) nx.push([y0,o[2]]); if(o[3]<y1) nx.push([o[3],y1]); } ys=nx; }
+      for(const [y0,y1] of ys){ if(y1-y0<.01) continue; const col=y0<FLOOR-.1?LOW:UP; if(w==="N"||w==="S") add(s0,s1,y0,y1,t0,t1,col); else add(t0,t1,y0,y1,s0,s1,col); } }
     for(const o of ops){ const fr=.09, out=(w==="N"||w==="E")?t1+.04:t0-.04, sd=(w==="N"||w==="S"); // white frames and blue shutters
       const fb=(s0,s1,y0,y1)=>sd?add(s0,s1,y0,y1,out-.05,out+.05,TRIM):add(out-.05,out+.05,y0,y1,s0,s1,TRIM);
       fb(o[0]-fr,o[0],o[2],o[3]+fr); fb(o[1],o[1]+fr,o[2],o[3]+fr); fb(o[0]-fr,o[1]+fr,o[3],o[3]+fr); if(o[2]>.5) fb(o[0]-fr,o[1]+fr,o[2]-fr,o[2]);
-      if(o[2]>4){ const sw=(o[1]-o[0])/2; for(const [s0,s1] of [[o[0]-fr-sw,o[0]-fr],[o[1]+fr,o[1]+fr+sw]]) sd?add(s0,s1,o[2]+.05,o[3]-.05,out-.03,out+.03,SH):add(out-.03,out+.03,o[2]+.05,o[3]-.05,s0,s1,SH); } } };
-  wallSeg("N",-6,6,4.5,5); wallSeg("S",-6,6,-5,-4.5); wallSeg("E",-4.5,4.5,5.5,6); wallSeg("W",-4.5,4.5,-6,-5.5);
-  add(-5.5,5.5,0,.04,-4.5,4.5,FL);                                                             // ground floor tiles
-  add(-4,5.5,2.9,3.2,-4.5,4.5,FL); add(-5.5,-4,2.9,3.2,-4.5,-3,FL); add(-5.5,-4,2.9,3.2,2.5,4.5,FL);   // upstairs floor (open over the stairs)
-  add(-6,6,6.4,6.6,-5,5,0xd8d0c0); add(-6.1,6.1,6.6,7.1,4.8,5.1,TRIM); add(-6.1,6.1,6.6,7.1,-5.1,-4.8,TRIM); add(5.8,6.1,6.6,7.1,-4.8,4.8,TRIM); add(-6.1,-5.8,6.6,7.1,-4.8,4.8,TRIM);
-  add(-6.1,6.1,3,3.25,5,5.1,TRIM); add(-6.1,6.1,3,3.25,-5.1,-5,TRIM); add(6,6.1,3,3.25,-5,5,TRIM); add(-6.1,-6,3,3.25,-5,5,TRIM);   // white band between the floors
-  add(-4,-3.5,0,2.9,-4.5,1,LOW); add(-5.5,-4,0,2.9,-4.5,-3,LOW);                               // wall beside the stairs, block under the landing
-  for(let i=0;i<16;i++){ const v1=2.5-i*5.5/16, v0=2.5-(i+1)*5.5/16; add(-5.5,-4,0,(i+1)*.2,v0,v1,i%2?0x9a948a:0xa8a296); }   // the stairs
-  add(-4,-3.8,FLOOR,FLOOR+1,-2.8,2.7,WOOD); add(-5.5,-3.8,FLOOR,FLOOR+1,2.5,2.7,WOOD); add(-4.05,-3.75,FLOOR+1,FLOOR+1.06,-2.8,2.75,0x5a3a20); add(-5.5,-3.75,FLOOR+1,FLOOR+1.06,2.45,2.75,0x5a3a20);   // rail upstairs
+      if(o[2]>FLOOR){ const sw=(o[1]-o[0])/2; for(const [s0,s1] of [[o[0]-fr-sw,o[0]-fr],[o[1]+fr,o[1]+fr+sw]]) sd?add(s0,s1,o[2]+.05,o[3]-.05,out-.03,out+.03,SH):add(out-.03,out+.03,o[2]+.05,o[3]-.05,s0,s1,SH); } } };
+  wallSeg("N",-HW,HW,ID,HD); wallSeg("S",-HW,HW,-HD,-ID); wallSeg("E",-ID,ID,IW,HW); wallSeg("W",-ID,ID,-HW,-IW);
+  add(-IW,IW,0,.04,-ID,ID,FL);                                                                 // ground floor tiles
+  add(-3,IW,SLAB,FLOOR,-ID,ID,FL); add(-IW,-3,SLAB,FLOOR,-ID,-3,FL); add(-IW,-3,SLAB,FLOOR,2.5,ID,FL);   // upstairs floor (open over the stairs)
+  const R0=CEIL+.2,R1=CEIL+.32; add(-HW,HW,CEIL,R0,-HD,HD,0xd8d0c0); add(-HW-.1,HW+.1,R0,R1,HD-.2,HD+.1,TRIM); add(-HW-.1,HW+.1,R0,R1,-HD-.1,-HD+.2,TRIM); add(HW-.2,HW+.1,R0,R1,-HD+.2,HD-.2,TRIM); add(-HW-.1,-HW+.2,R0,R1,-HD+.2,HD-.2,TRIM);
+  add(-HW-.1,HW+.1,FLOOR-.2,FLOOR+.05,HD,HD+.1,TRIM); add(-HW-.1,HW+.1,FLOOR-.2,FLOOR+.05,-HD-.1,-HD,TRIM); add(HW,HW+.1,FLOOR-.2,FLOOR+.05,-HD,HD,TRIM); add(-HW-.1,-HW,FLOOR-.2,FLOOR+.05,-HD,HD,TRIM);   // white band between the floors
+  add(-3,-2.5,0,SLAB,-4.5,1,LOW); add(-4.5,-3,0,SLAB,-4.5,-3,LOW);                      // wall beside the stairs, block under the landing
+  for(let i=0;i<16;i++){ const v1=2.5-i*5.5/16, v0=2.5-(i+1)*5.5/16; add(-4.5,-3,0,(i+1)*FLOOR/16,v0,v1,i%2?0x9a948a:0xa8a296); }   // the stairs
+  add(-3,-2.8,FLOOR,FLOOR+1,-2.8,2.7,WOOD); add(-4.5,-2.8,FLOOR,FLOOR+1,2.5,2.7,WOOD); add(-3.05,-2.75,FLOOR+1,FLOOR+1.06,-2.8,2.75,0x5a3a20); add(-4.5,-2.75,FLOOR+1,FLOOR+1.06,2.45,2.75,0x5a3a20);   // rail upstairs
   for(const c of BW.crates){ add(c[0]+.05,c[1]-.05,0,c[4],c[2]+.05,c[3]-.05,0x9c7240); add(c[0]+.03,c[1]-.03,c[4]*.45,c[4]*.55,c[2]+.03,c[3]-.03,0x5a3a20); }   // crates to hide behind
   add(-1.1,-1,0,2.5,4.5,5,TRIM); add(1,1.1,0,2.5,4.5,5,TRIM);                                  // door frame
   { const c=document.createElement("canvas"); c.width=512; c.height=96; const x=c.getContext("2d"); x.fillStyle="#f6e27a"; x.fillRect(0,0,512,96); x.strokeStyle="#1d3f8f"; x.lineWidth=8; x.strokeRect(4,4,504,88);
     x.fillStyle="#1d3f8f"; x.font="bold 54px Arial"; x.textAlign="center"; x.textBaseline="middle"; x.fillText("BOUTIK LAKAY",256,50); const t=new THREE.CanvasTexture(c); if(THREE.sRGBEncoding!==undefined) t.encoding=THREE.sRGBEncoding;
-    const s=new THREE.Mesh(new THREE.PlaneGeometry(3,.56),new THREE.MeshStandardMaterial({map:t,roughness:.7})); s.position.set(0,2.72,5.1); g.add(s); }
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(3,.56),new THREE.MeshStandardMaterial({map:t,roughness:.7})); s.position.set(0,FLOOR+.5,HD+.1); g.add(s); }
   mergeByMat(g); scene.add(g); return g; }
 function mergeByMat(g){ g.updateMatrixWorld(true); const by=new Map(); g.children.slice().forEach(m=>{ if(!m.isMesh||m.geometry.type!=="BoxGeometry") return; if(!by.has(m.material)) by.set(m.material,[]); by.get(m.material).push(m); });   // fewer draw calls
   for(const [mat,ms] of by){ if(ms.length<2) continue; let n=0; const geos=ms.map(m=>{ const q=m.geometry.toNonIndexed(); q.applyMatrix4(m.matrix); n+=q.attributes.position.count; return q; });
