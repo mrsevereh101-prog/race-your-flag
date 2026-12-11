@@ -57,6 +57,7 @@ canvas{display:block}
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/DRACOLoader.js"></script>
 <script src="lib/Sky.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id), R=(a,b)=>a+Math.random()*(b-a), V3=THREE.Vector3;
@@ -160,7 +161,20 @@ const ZT={ // zombie types
  bull:{hp:900,spd:2.4,dmg:34,reach:2.3,sc:1,beast:true,hit:"bull",aim:1.1,push:17,cd:1.4}};
 const SHIRTS=[0x8a2a22,0x2a3c6e,0x8a7a3a,0x35502e,0x9a9a94,0x5a2f66,0xc46a1c,0x1f6a6a], PANTS=[0x1b1d28,0x3a2c20,0x2a2e2a,0x444b55];
 const pick=a=>a[(Math.random()*a.length)|0];
-function buildZombie(type){ if(ZT[type].beast) return buildBeast(type); if(ZT[type].model) type=ZT[type].model; const T=ZT[type], sk=pick(T.skin), sh=pick(SHIRTS), pa=pick(PANTS), g=new THREE.Group(); g.rotation.order="YXZ";
+// realistic animated zombie (made on Tripo, moves from Mixamo); the box zombie stays as the fallback
+let ZMODEL=null; const RIG_TINT={walker:[0xffffff,0xd8e8c8,0xe8d8c8,0xc8d0e0],runner:[0xf0d0c0,0xe8c8b0],brute:[0xa890c0],giant:[0x7890a8],crawler:[0xc0d8c0],spitter:[0xb4e088]};
+function buildRigged(type){ const g=new THREE.Group(); g.rotation.order="YXZ"; const inner=THREE.SkeletonUtils.clone(ZMODEL.scene); inner.scale.setScalar(1.84); g.add(inner); const mats=[], tint=new THREE.Color(pick(RIG_TINT[type]||RIG_TINT.walker)).convertSRGBToLinear();
+  inner.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.frustumCulled=false; o.material=o.material.clone(); o.material.color.multiply(tint); o.material.envMapIntensity=.35; if(type==="spitter"){ o.material.emissive=new THREE.Color(0x061402); } mats.push(o.material); } });
+  const mixer=new THREE.AnimationMixer(inner), actions={}; for(const k in ZMODEL.clips) actions[k]=mixer.clipAction(ZMODEL.clips[k]);
+  g.userData={rig:true,mixer,actions,mats,cur:"",curA:null,rate:1,base:{}}; return g; }
+function rigPlay(z,name,once){ const u=z.m.userData; if(u.cur===name) return; const a=u.actions[name]; if(!a) return; a.reset(); if(once){ a.setLoop(THREE.LoopOnce,1); a.clampWhenFinished=true; } a.fadeIn(.18).play(); if(u.curA) u.curA.fadeOut(.18); u.cur=name; u.curA=a; }
+function rigAnim(z,moving,angry){ const u=z.m.userData,T=z.T; z.m.position.y=0; let name,rate=1;
+  if(z.type==="crawler"){ name="crawl"; rate=moving?1.6:.5; }
+  else if(z.atk>(T.cd||.7)-.55||(!moving&&angry)){ name="attack"; rate=1.5; }
+  else if(z.type==="runner"&&angry){ name="run"; rate=Math.min(2,T.spd/(3.6*z.sc)); }
+  else { name="walk"; rate=angry?Math.min(2,T.spd/(1.25*z.sc)):.6; }
+  u.rate=rate; rigPlay(z,name,false); }
+function buildZombie(type){ if(ZT[type].beast) return buildBeast(type); if(ZMODEL&&RIG_TINT[type]&&!Q.has("boxz")) return buildRigged(type); if(ZT[type].model) type=ZT[type].model; const T=ZT[type], sk=pick(T.skin), sh=pick(SHIRTS), pa=pick(PANTS), g=new THREE.Group(); g.rotation.order="YXZ";
   const eye=()=>M(0xff2200,{emissive:0xff2200,emissiveIntensity:2.5});
   let legW=.17,torW=.38,torH=.62,armW=.105;
   if(type==="runner"){legW=.13;torW=.3;armW=.08;} if(type==="brute"){legW=.24;torW=.62;armW=.19;torH=.66;} if(type==="spitter"){torW=.46;}
@@ -260,7 +274,7 @@ function allPlayers(){ ME.alive=player.alive; const a=[ME]; for(const r of NET.r
 function spawnPoint(){ const P=allPlayers(), anchor=pick(P).pos; for(let tries=0;tries<60;tries++){ const s=pick(STREETS)+R(-4.8,4.8), o=anchor[Math.random()<.5?"x":"z"]+R(-55,55); const alongX=Math.random()<.5; const x=alongX?o:s, z=alongX?s:o; const k=ci(x,z); if(k<0||cgrid[k]||dist[k]<0) continue; let near=1e9; for(const p of P) near=Math.min(near,Math.hypot(x-p.pos.x,z-p.pos.z)); if(near<20||near>52) continue; return [x,z]; } return null; }
 function spawnZombie(type,x,z,id){ const T=ZT[type], m=buildZombie(type); m.scale.setScalar(T.sc*R(.95,1.06)); m.position.set(x,0,z); scene.add(m);
   const z0={id:id||nextId++,type,T,m,hp:T.hp*(1+wave*.05),sc:m.scale.x,ph:R(0,6),atk:0,dead:false,dt:0,spit:R(1,3),vx:0,vz:0,hitT:0,alert:6,lost:0,wd:R(0,6.28),wt:0,tgt:null,tt:0,charge:-2,cx:0,cz:0,tx:x,tz:z,tr:0,fall:0}; zombies.push(z0); zById.set(z0.id,z0); return z0; }
-function removeZombie(i){ const z=zombies[i]; scene.remove(z.m); zById.delete(z.id); zombies.splice(i,1); }
+function removeZombie(i){ const z=zombies[i]; scene.remove(z.m); if(z.m.userData.rig){ z.m.userData.mixer.stopAllAction(); z.m.userData.mats.forEach(m=>m.dispose()); } zById.delete(z.id); zombies.splice(i,1); }
 function clearZombies(){ for(let i=zombies.length-1;i>=0;i--) removeZombie(i); }
 function startWave(){ wave++; toSpawn=waveList(wave); spawnT=0; showMsg(wave%5===0?"WAVE "+wave+" — THE BARON IS COMING":"WAVE "+wave); SFX.wave(); if(wave>1){ player.hp=Math.min(100,player.hp+25); WEAPONS.forEach(w=>{ if(w.res>=0) w.res+=Math.ceil(w.mag*(w.key==="m16"?3:1)); }); } hud(); }
 
@@ -354,7 +368,7 @@ function dropPickup(x,z){ const kind=Math.random()<.35?"hp":"ammo"; const m=box(
 // ------------------------------------------------------------------ main update
 const dir2={x:0,z:0};
 function canSee(zp){ const dx=player.pos.x-zp.x,dz=player.pos.z-zp.z,L=Math.hypot(dx,dz); if(L>38) return false; const n=Math.ceil(L/.4); for(let i=2;i<n-1;i++){ const c=cellAt(zp.x+dx*i/n,zp.z+dz*i/n); if(c>=2||(c===1&&player.crouch)) return false; } return true; }
-function animZ(z,moving,angry){ const u=z.m.userData,s=Math.sin(z.ph),b=u.base;
+function animZ(z,moving,angry){ const u=z.m.userData,s=Math.sin(z.ph),b=u.base; if(u.rig){ rigAnim(z,moving,angry); return; }
   if(z.T.beast){ const a=z.type==="bull"?.5:.9; u.legs[0].rotation.x=s*a; u.legs[3].rotation.x=s*a; u.legs[1].rotation.x=-s*a; u.legs[2].rotation.x=-s*a; u.head.rotation.x=(z.charge>0?.5:0)+Math.sin(z.ph*2)*.06; u.tail.rotation.z=s*.4; z.m.position.y=moving?Math.abs(s)*.04:0; return; }
   if(z.type==="crawler"){ u.armL.rotation.x=b.armL+s*.5; u.armR.rotation.x=b.armR-s*.5; z.m.position.y=0; return; }
   const am=z.type==="runner"?.9:.42; u.legL.rotation.x=s*am; u.legR.rotation.x=-s*am; u.torso.rotation.x=b.lean+Math.sin(z.ph*2)*.04-(z.hitT>0?.35:0)-(angry?0:.12); u.torso.rotation.z=s*.07;
@@ -393,7 +407,7 @@ function update(dt){ time+=dt;
   groanT-=dt; if(groanT<=0&&alive){ SFX.groan(); groanT=R(.8,2.6); }
   const P=(NET.host&&NET.remotes.size)?allPlayers():null; let alerted=0;
   for(let i=zombies.length-1;i>=0;i--){ const z=zombies[i],m=z.m,u=m.userData,T=z.T;
-    if(z.dead){ z.dt+=dt; const k=Math.min(1,z.dt/.45); if(T.low||T.beast){ m.rotation.z=k*1.45; m.position.y=k*(T.beast&&!T.low?.35:.05)-(z.dt>6?(z.dt-6)*.5:0); } else { m.rotation.y=z.fall+Math.PI; m.rotation.x=-k*1.5; m.position.y=k*.12*z.sc-(z.dt>6?(z.dt-6)*.5:0); } if(z.dt>8&&!NET.client) removeZombie(i); continue; }
+    if(z.dead){ z.dt+=dt; const k=Math.min(1,z.dt/.45); if(u.rig){ u.rate=1; rigPlay(z,"death",true); m.position.y=-(z.dt>6?(z.dt-6)*.5:0); } else if(T.low||T.beast){ m.rotation.z=k*1.45; m.position.y=k*(T.beast&&!T.low?.35:.05)-(z.dt>6?(z.dt-6)*.5:0); } else { m.rotation.y=z.fall+Math.PI; m.rotation.x=-k*1.5; m.position.y=k*.12*z.sc-(z.dt>6?(z.dt-6)*.5:0); } if(z.dt>8&&!NET.client) removeZombie(i); continue; }
     z.hitT-=dt;
     if(NET.client){ const k=Math.min(1,dt*10),ox=m.position.x,oz=m.position.z; m.position.x+=(z.tx-ox)*k; m.position.z+=(z.tz-oz)*k; let dy=z.tr-m.rotation.y; while(dy>Math.PI)dy-=2*Math.PI; while(dy<-Math.PI)dy+=2*Math.PI; m.rotation.y+=dy*k; const sp=Math.hypot(m.position.x-ox,m.position.z-oz)/Math.max(dt,.001); z.ph+=dt*Math.min(6,sp)*3.5; animZ(z,sp>.2,true); continue; }
     z.tt-=dt; if(P&&z.tt<=0){ z.tt=.5; let b=null,bd=1e9; for(const p of P){ if(!p.alive) continue; const d=Math.hypot(p.pos.x-m.position.x,p.pos.z-m.position.z); if(d<bd){ bd=d; b=p; } } z.tgt=b; }
@@ -414,6 +428,7 @@ function update(dt){ time+=dt;
     z.ph+=dt*Math.min(sp,7)*(z.type==="runner"||T.beast?2.6:4.2)*(moving?1:.3); animZ(z,moving,knows);
     z.atk-=dt; if(knows&&pd<T.reach&&z.atk<=0&&talive){ z.atk=T.cd||.7; if(tg.me) hurtPlayer(T.dmg,px,pz,T.push||2); else NET.send("d",{to:tg.id,d:T.dmg,x:+px.toFixed(2),z:+pz.toFixed(2),f:T.push||2}); if(u.armL){ u.armL.rotation.x=-2.2; u.armR.rotation.x=-2.2; } if(z.type==="bull") z.charge=-1; } }
   const st=player.crouch?(alerted?"CROUCHED — they know where you are":"HIDDEN — they lost you"):""; if(st!==stealthTxt){ stealthTxt=st; $("stealth").textContent=st; }
+  for(const z of zombies){ const u=z.m.userData; if(u.rig) u.mixer.update(dt*u.rate); }
   // --- projectiles
   for(let i=projectiles.length-1;i>=0;i--){ const p=projectiles[i]; p.life-=dt; p.v.y-=p.grav*dt; const pos=p.m.position; pos.addScaledVector(p.v,dt); let hit=p.life<=0||pos.y<=.06||(pos.y<9&&cellAt(pos.x,pos.z)>=2);
     if(p.kind==="spit"){ if(Math.hypot(pos.x-player.pos.x,pos.z-player.pos.z)<.6&&pos.y<2&&pos.y>.4){ hurtPlayer(12); hit=true; } if(hit){ puff(pos,0x9dff3a,6,2,.08); scene.remove(p.m); projectiles.splice(i,1);} continue; }
@@ -501,6 +516,7 @@ loader.load("gun.glb",g=>{ const parts=[],hands=[]; g.scene.updateMatrixWorld(tr
   parts.concat(hands).forEach(o=>{ o.applyMatrix4(new THREE.Matrix4()); const m=o.matrixWorld.clone(); o.parent.remove(o); o.matrix.identity(); o.position.set(0,0,0); o.rotation.set(0,0,0); o.scale.set(1,1,1); o.geometry.applyMatrix4(m); });
   hands.forEach(h=>handsG.add(h)); buildWeaponModels(parts); ready(); });
 DET.value=detailTex();
+loader.load("zombie_man.glb",g=>{ const c={}; g.animations.forEach(a=>c[a.name]=a); ZMODEL={scene:g.scene,clips:c}; },undefined,()=>{});
 loader.load("city_small.glb",g=>{ g.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(o.material){ o.material.side=THREE.FrontSide; if(!seenM.has(o.material)){ seenM.add(o.material); try{ enhance(o.material); }catch(e){} } } } }); scene.add(g.scene); ready(); },
   e=>{ if(e.total) $("load").textContent="Loading the city… "+Math.round(e.loaded/e.total*100)+"%"; else $("load").textContent="Loading the city… "+Math.round(e.loaded/1048576)+" MB"; },
   err=>{ $("load").textContent="Could not load the city. Start the game with Play_Ayiti_Zombies.bat."; });
