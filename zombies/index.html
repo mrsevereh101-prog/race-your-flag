@@ -226,12 +226,12 @@ function buildWorld(w){ hcell=new Uint8Array(N*N); PW=w; if(w.start) START=[w.st
       hcell[k]=H.idx+1; const wall=u<.5||u>wd-.5||v<.5||v>7.5; grid[k]=wall?((v<.5&&u>1&&u<3)?0:3):(inStair(H,u,v)?3:0); }
     const wm="w"+(H.idx%WC.length), am="a"+(H.idx%AC.length), bx=(mat,u0,u1,v0,v1,h0,h1)=>{ const A=hWorld(H,u0,v0),B=hWorld(H,u1,v1); G(mat).box(A[0],B[0],h0,h1,A[1],B[1]); };
     const wall=(v0,v1,ops)=>{ for(const st of [[0,3],[3,6.25]]){ const os=ops.filter(o=>o[2]>=st[0]-.01&&o[3]<=st[1]+.01).sort((a,b)=>a[0]-b[0]); let u=0;
-        for(const o of os){ if(o[0]>u) bx(wm,u,o[0],v0,v1,st[0],st[1]); if(o[2]>st[0]) bx(wm,o[0],o[1],v0,v1,st[0],o[2]); if(o[3]<st[1]) bx(wm,o[0],o[1],v0,v1,o[3],st[1]); if(o[2]>.5) bx(am,o[0]-.08,o[1]+.08,v0-.07,v1+.07,o[2]-.1,o[2]); u=o[1]; }
+        for(const o of os){ if(o[0]>u) bx(wm,u,o[0],v0,v1,st[0],st[1]); if(o[2]>st[0]) bx(wm,o[0],o[1],v0,v1,st[0],o[2]); if(o[3]<st[1]) bx(wm,o[0],o[1],v0,v1,o[3],st[1]); if(o[2]>.5) bx(am,o[0]-.08,o[1]+.08,v0-.07,v1+.07,o[2]-.1,o[2]+.035); u=o[1]; }
         if(u<wd) bx(wm,u,wd,v0,v1,st[0],st[1]); } };
     wall(.05,.45,H.oF); wall(7.55,7.95,H.oB); bx(wm,.05,.45,.45,7.55,0,6.25); bx(wm,wd-.45,wd-.05,.45,7.55,0,6.25);
     bx("floor",0,wd,-H.b,8,0,.17); bx("floor",.45,wd-2,.45,7.55,2.8,3); bx("floor",wd-2,wd-.45,.45,2,2.8,3); bx("floor",wd-2,wd-.45,7,7.55,2.8,3); bx("roof",-.12,wd+.12,-.12,8.12,6.25,6.42);
     for(let i=0;i<15;i++) bx("stair",wd-2,wd-.5,2+i/3,2+(i+1)/3,0,(i+1)*.2);
-    bx(am,.86,1,0,.5,0,2.45); bx(am,3,3.14,0,.5,0,2.45); bx(am,.86,3.14,0,.5,2.3,2.45); bx("lamp",1.75,2.25,-.07,.03,2.55,2.78); }
+    bx(am,.86,1.045,-.01,.51,.171,2.45); bx(am,2.955,3.14,-.01,.51,.171,2.45); bx(am,.855,3.145,-.015,.515,2.255,2.46); bx("lamp",1.75,2.25,-.07,.03,2.55,2.78); }
   const mk=(name,col,o)=>{ const m=new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(col).convertSRGBToLinear(),roughness:.9},o||{})); m.name=name; try{ enhance(m); }catch(e){} return m; };
   for(const k in mg){ let m; if(k[0]==="w") m=mk("H_wall_e"+k,WC[+k.slice(1)]); else if(k[0]==="a") m=mk("H_wall_acc"+k,AC[+k.slice(1)]); else if(k==="floor") m=mk("H_concrete_floor",0x9a958c); else if(k==="roof") m=mk("H_tin_e",0x8a4a3a); else if(k==="stair") m=mk("H_concrete_stair",0xb4aea2);
     else m=mk("H_lamp_glow_e",0x33ff66,{emissive:new THREE.Color(0x33ff66),emissiveIntensity:2.2}); scene.add(mg[k].mesh(m)); }
@@ -387,7 +387,7 @@ function misNew(){ if(!HOUSES.length) return; let H=null,bs=1e9; for(let i=0;i<1
   MIS.beam=beamMesh(0xffd84a,MIS.tx,MIS.tz); MIS.st=1; SFX.pick();
   startCut(MIS.kind==="rescue"?"MISSION "+MIS.n+": "+MIS.name+" is trapped in a house. Follow the yellow light.":"MISSION "+MIS.n+": medicine is upstairs in a house. Follow the yellow light.",MIS.tx,MIS.ty,MIS.tz,1.9); }
 function misUpdate(dt){ const q=player.pos;
-  if(MIS.st===0){ if(running&&player.alive&&wave>0){ MIS.t-=dt; if(MIS.t<=0) misNew(); } }
+  if(MIS.st===0){ if(running&&player.alive&&wave>MIS.n+1){ MIS.t=Math.min(MIS.t,6)-dt; if(MIS.t<=0){ showMsg("MISSION "+(MIS.n+1)+" UNLOCKED",2200); misNew(); } } }
   else if(MIS.st===1){ if(MIS.item) MIS.item.rotation.y+=dt*2;
     if(Math.hypot(MIS.tx-q.x,MIS.tz-q.z)<(MIS.kind==="rescue"?1.9:1.5)&&Math.abs(q.y-MIS.ty)<1.2){ let best=null,bs=1e9; if(PAP){ for(let i=0;i<90;i++){ const a=R(0,6.283),d=R(55,100),sx=q.x+Math.sin(a)*d,sz=q.z+Math.cos(a)*d,k=ci(sx,sz); if(k<0||cgrid[k]||dist[k]<0||cellAt(sx,sz)!==0) continue; const s=Math.abs(d-95); if(s<bs){ bs=s; best=[sx,sz]; } } } else for(const sx of STREETS)for(const sz of STREETS){ const s=Math.abs(Math.hypot(sx-q.x,sz-q.z)-95); if(s<bs&&cellAt(sx,sz)===0){ bs=s; best=[sx,sz]; } } if(!best) best=START;
       MIS.ex=best[0]; MIS.ez=best[1]; scene.remove(MIS.beam); MIS.beam=beamMesh(0x4cff7a,MIS.ex,MIS.ez); if(MIS.item){ scene.remove(MIS.item); MIS.item=null; } MIS.st=2; SFX.pick();
@@ -396,7 +396,7 @@ function misUpdate(dt){ const q=player.pos;
     if(MIS.npc){ const b=MIS.npcP, dn=Math.hypot(q.x-b.x,q.z-b.z); let mv=false; if(dn>2.4){ if(steer(b.x,b.z,dir2,FIELD0,q.x,q.z)){ const L=Math.hypot(dir2.x,dir2.z)||1,s=dn>8?7.6:4.8; moveWithCollision(b,dir2.x/L*s*dt,dir2.z/L*s*dt,.28); MIS.npcYaw=Math.atan2(dir2.x,dir2.z); mv=true; } if(dn>50) b.set(q.x+Math.sin(player.yaw)*2,0,q.z+Math.cos(player.yaw)*2); }
       MIS.npc.position.set(b.x,0,b.z); MIS.npc.rotation.y=MIS.npcYaw; if(mv) MIS.npcPh+=dt*10; const s=mv?Math.sin(MIS.npcPh):0; MIS.npc.userData.legL.rotation.x=s*.6; MIS.npc.userData.legR.rotation.x=-s*.6; heroAnim(MIS.npc,mv,dn>8,dt); near=Math.hypot(MIS.ex-b.x,MIS.ez-b.z)<10; }
     if(Math.hypot(MIS.ex-q.x,MIS.ez-q.z)<4&&near&&q.y<1){ MIS.done++; const title=MIS.kind==="rescue"?"MISSION COMPLETE: "+MIS.name+" is safe!":"MISSION COMPLETE: the medicine is delivered!"; const ex=MIS.ex,ez=MIS.ez; misClear(); MIS.t=22; player.hp=Math.min(100,player.hp+40); WEAPONS.forEach(w=>{ if(w.res>=0) w.res+=w.mag*2; }); hud(); SFX.pick(); startCut(title,ex,0,ez,5.5); } }
-  MIS.txtT-=dt; if(MIS.txtT<=0){ MIS.txtT=.3; let s=""; if(MIS.st===1) s="MISSION "+MIS.n+": "+(MIS.kind==="rescue"?"rescue "+MIS.name:"get the medicine upstairs")+", yellow light "+Math.round(Math.hypot(MIS.tx-q.x,MIS.tz-q.z))+" m"; else if(MIS.st===2) s="MISSION "+MIS.n+": go to the green light, "+Math.round(Math.hypot(MIS.ex-q.x,MIS.ez-q.z))+" m"; else if(MIS.done) s="Missions done: "+MIS.done; if(s!==MIS.txt){ MIS.txt=s; $("mis").textContent=s; } } }
+  MIS.txtT-=dt; if(MIS.txtT<=0){ MIS.txtT=.3; let s=""; if(MIS.st===1) s="MISSION "+MIS.n+": "+(MIS.kind==="rescue"?"rescue "+MIS.name:"get the medicine upstairs")+", yellow light "+Math.round(Math.hypot(MIS.tx-q.x,MIS.tz-q.z))+" m"; else if(MIS.st===2) s="MISSION "+MIS.n+": go to the green light, "+Math.round(Math.hypot(MIS.ex-q.x,MIS.ez-q.z))+" m"; else if(wave>0&&wave<=MIS.n+1) s=(MIS.done?"Missions done: "+MIS.done+" - ":"")+"Mission "+(MIS.n+1)+" unlocks when you clear wave "+(MIS.n+1); else if(MIS.done) s="Missions done: "+MIS.done; if(s!==MIS.txt){ MIS.txt=s; $("mis").textContent=s; } } }
 // zombies use the stairs when you are upstairs
 function zClimb(z,dt,sp){ const m=z.m,H=z.cl?z.hh:player.hs; if(z.y===undefined) z.y=0; if(!H){ z.cl=0; z.y=0; return false; }
   const want=player.up&&player.hs===H&&player.alive;
@@ -896,6 +896,6 @@ function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-last
 requestAnimationFrame(loop);
 window.GAME={throwGrenade,findWindow,explode,HM,HERO_GUN,rig,projectiles,get fpBody(){return fpBody;},get heroBody(){return heroBody;},get buddy(){return buddy;},PAP,get PW(){return PW},get START(){return START},whereAmI,get LOTS(){return LOTS},get PALMS(){return PALMS},BFACE,CHUNKS,HOUSES,VEH,MIS,hWorld,hLocal,toggleMap,floorAt,solidAt,misNew,cut,TS,TOUCH,LITE,ZM,NET,netStart,player,zombies,WEAPONS,setWeapon,spawnZombie,fire,startGame,mouse,keys,get wave(){return wave;},get kills(){return kills;},set cine(v){cine=v;},renderer,scene,camera,update};
 </script>
-<script src="faction.js?v=11"></script>
+<script src="faction.js?v=12"></script>
 </body>
 </html>
