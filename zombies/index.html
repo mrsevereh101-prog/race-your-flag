@@ -102,7 +102,7 @@ body.touch #ctitle{font-size:17px}
 "use strict";
 const $=id=>document.getElementById(id), R=(a,b)=>a+Math.random()*(b-a), V3=THREE.Vector3;
 const Q=new URLSearchParams(location.search);
-const TOUCH=!Q.has("desktop")&&(Q.has("touch")||(window.matchMedia&&matchMedia("(pointer:coarse)").matches)), LITE=TOUCH||Q.has("lite"), MAXZ=LITE?26:75;
+const TOUCH=!Q.has("desktop")&&(Q.has("touch")||(window.matchMedia&&matchMedia("(pointer:coarse)").matches)), LITE=TOUCH||Q.has("lite"), MAXZ=LITE?34:110;
 // ------------------------------------------------------------------ renderer / scene
 const renderer=new THREE.WebGLRenderer({antialias:!LITE,powerPreference:"high-performance"});
 renderer.setPixelRatio(Math.min(devicePixelRatio,LITE?1.25:1.5)); renderer.setSize(innerWidth,innerHeight);
@@ -612,11 +612,11 @@ async function netStart(room){ NET.room=room; try{ if(!(window.supabase&&window.
     const ch=sb.channel("az:"+(PAP?MAPD+":":"")+room,{config:{broadcast:{self:false},presence:{key:NET.id}}}); NET.ch=ch;
     ch.on("broadcast",{event:"p"},({payload:m})=>netPlayer(m));
     ch.on("broadcast",{event:"z"},({payload:m})=>netSnap(m));
-    ch.on("broadcast",{event:"h"},({payload:m})=>{ if(!NET.host||!m||!Array.isArray(m.a)) return; for(const a of m.a){ const z=zById.get(a[0]); if(z&&num(a[1])) damage(z,Math.min(a[1],3000),false,new V3(a[2]||0,0,a[3]||0)); } });
+    ch.on("broadcast",{event:"h"},({payload:m})=>{ if(!NET.host||!m||!Array.isArray(m.a)) return; for(const a of m.a){ const z=zById.get(a[0]); if(z&&num(a[1])){ NET.rh=true; try{ damage(z,Math.min(a[1],3000),false,new V3(a[2]||0,0,a[3]||0)); } finally { NET.rh=false; } } } });
     ch.on("broadcast",{event:"d"},({payload:m})=>{ if(m&&m.to===NET.id&&num(m.d)) hurtPlayer(Math.min(m.d,60),m.x||0,m.z||0,Math.min(m.f||0,20)); });
     ch.on("broadcast",{event:"e"},({payload:m})=>{ if(m&&num(m.x)&&num(m.y)&&num(m.z)&&num(m.r)) explode(new V3(m.x,m.y,m.z),Math.min(m.r,10),0,true); });
     ch.on("presence",{event:"sync"},netRoles);
-    ch.subscribe(async st=>{ if(st==="SUBSCRIBED"){ NET.up=true; try{ await ch.track({t:NET.joined}); }catch(e){} netRoles(); showMsg("ONLINE — room "+room,2500); } else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){ NET.up=false; netLabel(); } });
+    if(window.NETX){ try{ window.NETX(ch); }catch(e){ console.warn(e); } } ch.subscribe(async st=>{ if(st==="SUBSCRIBED"){ NET.up=true; try{ await ch.track({t:NET.joined}); }catch(e){} netRoles(); showMsg("ONLINE — room "+room,2500); } else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){ NET.up=false; netLabel(); } });
   }catch(e){ NET.ch=null; showMsg("Online is not available — playing alone",3500); } }
 
 // ------------------------------------------------------------------ effects
@@ -747,7 +747,7 @@ function update(dt){ time+=dt;
   rig.visible=!cine&&!(scoped&&w.scope&&camera.fov<30);
   // --- waves (only the host makes zombies)
   const alive=zombies.reduce((n,z)=>n+(z.dead?0:1),0);
-  if(!NET.client){ if(toSpawn.length){ spawnT-=dt; if(spawnT<=0&&alive<MAXZ){ const p=spawnPoint(); if(p){ spawnZombie(toSpawn.shift(),p[0],p[1]); hud(); } spawnT=.22; } }
+  if(!NET.client){ if(toSpawn.length){ spawnT-=dt; if(spawnT<=0&&alive<MAXZ){ const p=spawnPoint(); if(p){ spawnZombie(toSpawn.shift(),p[0],p[1]); hud(); } spawnT=window.ZRUSH>1?.06:.12; } }
     else if(alive===0&&running){ waveT-=dt; if(waveT<=0){ startWave(); waveT=4; } } }
   // --- zombies
   groanT-=dt; if(groanT<=0&&alive){ SFX.groan(); groanT=R(.8,2.6); }
@@ -761,7 +761,7 @@ function update(dt){ time+=dt;
     // awareness: while you crouch, zombies need to see or hear you
     let knows=true; if(tg.me&&player.crouch){ if(noiseT>0&&pd<45) z.alert=7; else if(canSee(m.position)) z.alert=4; else z.alert-=dt; knows=z.alert>0; if(!knows){ z.lost+=dt; if(z.lost>10){ z.alert=5; z.lost=0; } } else z.lost=0; } else z.alert=4;
     if(knows) alerted++;
-    let vx=0,vz=0,moving=true,sp=T.spd*(1+Math.min(.6,wave*.03));
+    let vx=0,vz=0,moving=true,sp=T.spd*(1+Math.min(.6,wave*.03))*(window.ZRUSH||1);
     if((z.cl||(tg.me&&player.up&&knows))&&!T.beast&&z.type!=="baron"&&zClimb(z,dt,sp)) continue;
     if(!knows){ z.wt-=dt; if(z.wt<=0){ z.wt=R(1.5,4); z.wd=R(0,6.28); } vx=Math.sin(z.wd); vz=Math.cos(z.wd); sp*=.35; }
     else { if(z.type==="spitter"&&tg.me&&pd<16&&pd>4&&clearLine(m.position.x,m.position.z,tp.x,tp.z)){ moving=false; z.spit-=dt; if(z.spit<=0){ z.spit=2.2; const s=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshBasicMaterial({color:0x9dff3a})); s.position.set(m.position.x,1.4,m.position.z); scene.add(s); const tt=pd/13, v=new V3(px,0,pz).normalize().multiplyScalar(13); v.y=(player.pos.y+player.eye-1.4)/tt+.5*9*tt; projectiles.push({m:s,v,grav:9,life:4,kind:"spit"}); } }
@@ -896,6 +896,6 @@ function loop(now){ requestAnimationFrame(loop); const dt=Math.min(.05,(now-last
 requestAnimationFrame(loop);
 window.GAME={throwGrenade,findWindow,explode,HM,HERO_GUN,rig,projectiles,get fpBody(){return fpBody;},get heroBody(){return heroBody;},get buddy(){return buddy;},PAP,get PW(){return PW},get START(){return START},whereAmI,get LOTS(){return LOTS},get PALMS(){return PALMS},BFACE,CHUNKS,HOUSES,VEH,MIS,hWorld,hLocal,toggleMap,floorAt,solidAt,misNew,cut,TS,TOUCH,LITE,ZM,NET,netStart,player,zombies,WEAPONS,setWeapon,spawnZombie,fire,startGame,mouse,keys,get wave(){return wave;},get kills(){return kills;},set cine(v){cine=v;},renderer,scene,camera,update};
 </script>
-<script src="faction.js?v=17"></script>
+<script src="faction.js?v=18"></script><script src="siege.js?v=6"></script>
 </body>
 </html>
