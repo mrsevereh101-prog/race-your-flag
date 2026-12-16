@@ -2423,15 +2423,17 @@ function setIco(el,a,emoji){if(!el)return;if(a){if(el.dataset.ico!==a){el.datase
 const HIT_ICO={'🚀':'item_rocket','🍌':'item_banana','💣':'item_mine','🔥':'item_fire','❄️':'item_freeze','⚡':'power_lightning','⚔️':'power_slash','🌋':'power_quake','🌪️':'power_wind','🌳':'power_trees','🎯':'lo_dart','🕸️':'lo_net','☄️':'lo_meteor','💥':'lo_shock','🌀':'lo_vortex','👻':'item_ghost','🛡️':'item_shield','🔄':'swap','🧿':'perk_nullify'};
 const hitIco=ic=>HIT_ICO[ic]&&ICO.has(HIT_ICO[ic])?HIT_ICO[ic]:'';
 const EMOTES=['wave','flex','dance','point'];
-/* ---------- home screen: every hero has their own idle, own moves and own sayings (girls and boys move differently) ---------- */
+/* ---------- home screen: every hero has their own idle, own moves and own sayings (girls and boys move differently).
+   Moves made for a prop the game does not have yet (h_sword, h_slash: a sword; h_shield: a shield; h_throw: something to
+   pick up; h_bow: a bow) are left out until the props exist: the hands gripped nothing. ---------- */
 const HOME={
  warrior:{g:'m',idle:'idle',moves:['flex','cheer','h_combo','h_magic','h_taunt','h_roar','h_round','wave'],say:['Walls are just doors!','Ann ale! Let\'s go!','I never back down.','Haiti stands tall!']},
- samurai:{g:'m',idle:'h_sword',moves:['h_slash','h_taunt'],say:['Calm mind, sharp blade.','One strike is enough.','Ready when you are.','Dojo by night, race by day.']},
- blake:{g:'m',idle:'idle',moves:['h_throw','h_tauntg','h_cast2'],say:['Drones are charged!','I built this myself!','Whistle and they come.','Want to see my new gadget?']},
+ samurai:{g:'m',idle:'idle',moves:['h_combo','h_taunt','h_threat'],say:['Calm mind, sharp blade.','One strike is enough.','Ready when you are.','Dojo by night, race by day.']},
+ blake:{g:'m',idle:'idle',moves:['flex','h_tauntg','h_cast2'],say:['Drones are charged!','I built this myself!','Whistle and they come.','Want to see my new gadget?']},
  rapper:{g:'m',idle:'idle',moves:['h_tauntg','h_taunt','dance'],say:['Every step is a beat!','Drop the track!','Check, check, one two!','Hype time!']},
  dmitri:{g:'m',idle:'h_mutant',moves:['h_flexm','h_roar','h_threat'],say:['Rockets ready.','I have seen worse.','Stand behind me.','Heavy armor, light heart.']},
- minjun:{g:'m',idle:'h_shield',moves:['h_round','h_combo','h_hurri'],say:['Calm like water.','Ride the wave!','Busan taught me well.','Go with the flow.']},
- archer:{g:'f',idle:'idle',moves:['h_bow','h_strut','wave'],say:['I feel the wind change.','Light feet, quick flight!','Catch me if you can!','Full quiver, full heart.']},
+ minjun:{g:'m',idle:'idle',moves:['h_round','h_combo','h_hurri'],say:['Calm like water.','Ride the wave!','Busan taught me well.','Go with the flow.']},
+ archer:{g:'f',idle:'idle',moves:['dance','h_strut','wave'],say:['I feel the wind change.','Light feet, quick flight!','Catch me if you can!','Full quiver, full heart.']},
  queen:{g:'f',idle:'idle',moves:['h_strut','h_tauntg','h_magic'],say:['The savanna is calling.','Roar with me!','My friends run beside me.','Walk like a queen.']},
  kicker:{g:'f',idle:'idle',moves:['h_round','h_hurri','h_combo'],say:['Black belt, big smile!','Kick twice as hard!','The sky is the limit!','Hiyah!']},
  anaya:{g:'f',idle:'idle',moves:['h_cast2','h_strut','dance'],say:['The ground is listening.','Feel the monsoon!','Stomp, stomp, quake!','The earth is my friend.']},
@@ -2444,11 +2446,7 @@ function loadHomeAnims(){if(ANIM.home||ANIM.homeBusy)return;ANIM.homeBusy=true;
   fetch('models/anims_home.json?v=6').then(r=>r.json()).then(d=>{ANIM.home=d;ANIM.homeBusy=false;}).catch(()=>{ANIM.homeBusy=false;});}
 // add the home moves to a preview hero's rig (once its rig and the file are both ready)
 function homeAttach(r){const R=r.m&&r.m.rig;if(!R||R.homeOk||!ANIM.home||!ANIM.ok)return;const H=HERO3D[R.key];if(!H)return;
-  if(!H.hclips){const k=H.hipsY/ANIM.home.hips;H.hclips={};
-    ANIM.home.clips.forEach(c=>{const times=new Float32Array(c.N);for(let i=0;i<c.N;i++)times[i]=i/c.fps;const tr=[];
-      for(const b in c.q)tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',times,Float32Array.from(c.q[b],x=>x/1000)));
-      if(c.p){const v=new Float32Array(c.N*3);c.p.forEach((y,i)=>{v[i*3+1]=y/1000*k;});tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,v));}
-      H.hclips[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,rigFixTracks(H,tr));});}
+  if(!H.hclips){const k=H.hipsY/ANIM.home.hips;H.hclips={};ANIM.home.clips.forEach(c=>{H.hclips[c.n]=rigClip(H,c,k);});}
   for(const n in H.hclips){const a=R.mixer.clipAction(H.hclips[n]);if(!HOME_LOOP.has(n)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}R.acts[n]=a;}
   R.homeOk=true;}
 // a short speech bubble over the home preview
@@ -3568,12 +3566,59 @@ function rigFixTracks(H,tr){const sc=H.scene;if(!sc)return tr;
       const ang=2*Math.atan2(d.x*u.x+d.y*u.y+d.z*u.z,d.w)*fa.u.twistShare;b.setFromAxisAngle(u,ang);
       c.fromArray(fv,i).multiply(b).normalize().toArray(fv,i);c.fromArray(hv,i).premultiply(b.invert()).normalize().toArray(hv,i);}});
   return tr;}
-// this hero's copy of every move: the shared bone turns plus its own hip height
+// Six Tripo models (Anaya, Dmitri, Layla, Luana, Min-jun, Selam) are bound facing +x instead of +z. The moves turn
+// the hips absolutely, so they run the right way, but anything measured on the bind pose has to be turned first:
+// this is the turn about y that makes a model's bind pose face +z (a quarter turn for those six, none for the rest).
+function rigFacing(H){if(H.faceQ)return H.faceQ;const sc=H.scene,a=new THREE.Vector3(),b=new THREE.Vector3(),la=sc.getObjectByName('mixamorigLeftArm'),ra=sc.getObjectByName('mixamorigRightArm');
+  let yaw=0;if(la&&ra){sc.updateMatrixWorld(true);la.getWorldPosition(a);ra.getWorldPosition(b);a.sub(b);yaw=Math.atan2(-a.z,a.x);}  // a = toward the hero's left
+  H.faceYaw=yaw;return H.faceQ=new THREE.Quaternion().setFromAxisAngle(_pY,-Math.round(yaw/(Math.PI/2))*Math.PI/2);}
+// The moves were made on Kapwa's skeleton (models/warrior.glb). The other heroes' right collarbone, neck and head bones
+// rest at another turn, so the same numbers twisted their right shoulder skin (up to half a turn on Min-jun) and turned
+// and tilted their heads (to the side and up at the sky). Each of those heroes' copy of the moves is corrected once, at
+// load: q = K(parent)^-1 * q * K(bone), K = the bone's rest turn against Kapwa's, in the body frame (x left, y up, z
+// forward). Collarbone: only the part about the bone itself (its roll), so the arm still goes where the move puts it.
+// Neck and head: the whole turn, so the head keeps the hero's own carriage. Arms, hands, legs and hips are unchanged.
+const _pY=new THREE.Vector3(0,1,0);
+const RIG_REF={RightShoulder:[0.62487,-0.33919,0.61199,0.34633],Neck:[0,-0.6997,0,0.71443],Head:[0,-0.6997,0,0.71443]};  // warrior.glb rest, body frame
+const RIG_REF_ALL=new Set(['Neck','Head']);
+const RIG_ROLL_HEROES=new Set(['blake','kicker','queen','rapper','samurai','anaya','layla','luana','dmitri','minjun','selam']);
+function rigRoll(H,id){if(H.roll!==undefined)return H.roll;H.roll=null;if(!RIG_ROLL_HEROES.has(H.hero||id)||!H.scene)return null;
+  const sc=H.scene;sc.updateMatrixWorld(true);rigFacing(H);const F=new THREE.Quaternion().setFromAxisAngle(_pY,-H.faceYaw),out={};
+  for(const n in RIG_REF){const b=sc.getObjectByName('mixamorig'+n);if(!b)continue;
+    const D=new THREE.Quaternion().fromArray(RIG_REF[n]).invert().multiply(b.getWorldQuaternion(new THREE.Quaternion()).premultiply(F));
+    if(!RIG_REF_ALL.has(n)){D.x=0;D.z=0;D.normalize();}   // the roll: the turn about the bone's own length (+y)
+    out[n]=D;}
+  return H.roll=out;}
+function rigRollTracks(H,tr){const K=H.roll;if(!K)return tr;const sc=H.scene,q=new THREE.Quaternion(),ip=new THREE.Quaternion();
+  tr.forEach(t=>{if(!t.name.endsWith('.quaternion'))return;const bn=t.name.slice(0,-11),b=sc.getObjectByName(bn);if(!b)return;
+    const kb=K[bn.slice(9)],kp=b.parent&&b.parent.isBone?K[b.parent.name.slice(9)]:null;if(!kb&&!kp)return;if(kp)ip.copy(kp).invert();
+    const v=t.values;for(let i=0;i<v.length;i+=4){q.fromArray(v,i);if(kp)q.premultiply(ip);if(kb)q.multiply(kb);q.normalize().toArray(v,i);}});
+  return tr;}
+// Loop seams: some shared moves do not end where they start, so when they loop the body jumped at the turn.
+// close: a cycle stored without its closing frame (run, h_strut): the first frame is added again at the end and the
+// frames are spread over the same time, so the cycle keeps its speed. ease: a move that ends in another pose (dance,
+// spin, wave, dizzy): its last 0.75 s slide smoothly into the first pose. Done once on the shared data, the same for
+// every hero, before each hero's own corrections.
+const CLIP_SEAM={run:'close',h_strut:'close',dance:'ease',spin:'ease',wave:'ease',dizzy:'ease'};
+function clipData(c){if(c.fix)return c.fix;const N=c.N,m=CLIP_SEAM[c.n],cl=m==='close',M=cl?N+1:N,dur=(N-1)/c.fps,times=new Float32Array(M),q={};
+  for(let i=0;i<M;i++)times[i]=cl?i*dur/N:i/c.fps;
+  const n=Math.max(1,Math.min(N-1,Math.round(0.75*c.fps))),wt=i=>{const t=(i-(N-1-n))/n;return t<=0?0:t*t*(3-2*t);};
+  const q0=new THREE.Quaternion(),d=new THREE.Quaternion(),e=new THREE.Quaternion(),x=new THREE.Quaternion(),I=new THREE.Quaternion();
+  for(const k in c.q){const src=c.q[k],v=new Float32Array(M*4);for(let i=0;i<N*4;i++)v[i]=src[i]/1000;
+    if(cl)for(let j=0;j<4;j++)v[N*4+j]=v[j];
+    else if(m==='ease'){q0.fromArray(v,0).normalize();d.fromArray(v,(N-1)*4).normalize().invert().premultiply(q0);   // first * last^-1
+      for(let i=N-n;i<N;i++){e.copy(I).slerp(d,wt(i));x.fromArray(v,i*4).normalize().premultiply(e).normalize().toArray(v,i*4);}}
+    q[k]=v;}
+  let p=null;if(c.p){p=new Float32Array(M);for(let i=0;i<N;i++)p[i]=c.p[i];if(cl)p[N]=p[0];else if(m==='ease'){const dy=p[0]-p[N-1];for(let i=N-n;i<N;i++)p[i]+=dy*wt(i);}}
+  return c.fix={times,q,p,dur};}
+// a hero's copy of a move: the shared bone turns (fixed seams, see clipData) plus its own hip height
+function rigClip(H,c,k){const D=clipData(c),times=Float32Array.from(D.times),tr=[];
+  for(const b in D.q)tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',times,Float32Array.from(D.q[b])));
+  if(D.p){const v=new Float32Array(D.p.length*3);D.p.forEach((y,i)=>{v[i*3+1]=y/1000*k;});tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,v));}
+  return new THREE.AnimationClip(c.n,D.dur,rigFixTracks(H,rigRollTracks(H,tr)));}
+// this hero's copy of every move
 function rigClips(H){if(H.clips)return H.clips;const k=H.hipsY/ANIM.data.hips,out={};
-  ANIM.data.clips.forEach(c=>{const times=new Float32Array(c.N);for(let i=0;i<c.N;i++)times[i]=i/c.fps;const tr=[];
-    for(const b in c.q){const v=Float32Array.from(c.q[b],x=>x/1000);tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',times,v));}
-    if(c.p){const v=new Float32Array(c.N*3);c.p.forEach((y,i)=>{v[i*3+1]=y/1000*k;});tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,v));}
-    out[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,rigFixTracks(H,tr));});
+  ANIM.data.clips.forEach(c=>{out[c.n]=rigClip(H,c,k);});
   return H.clips=out;}
 function loadRig(id){const H=HERO3D[id];if(!H||H.busy||H.scene||H.fail||typeof THREE.GLTFLoader!=='function')return;H.busy=true;loadAnims();
   new THREE.GLTFLoader().load(H.url,g=>{let mesh=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});if(!mesh){H.busy=false;H.fail=true;return;}
@@ -3582,12 +3627,14 @@ function loadRig(id){const H=HERO3D[id];if(!H||H.busy||H.scene||H.fail||typeof T
     const mat=H.hdModel?new THREE.MeshStandardMaterial({map,normalMap:nm,normalScale:new THREE.Vector2(0.28,0.28),roughness:0.74,metalness:0,skinning:true}):new THREE.MeshLambertMaterial({map,skinning:true});mat.userData.shared=true;mesh.material.dispose();mesh.material=mat;
     mesh.geometry.userData.shared=true;g.scene.updateMatrixWorld(true);
     const P=new THREE.Vector3(),W=n=>{const b=g.scene.getObjectByName(n);b.getWorldPosition(P);return P.y;};
-    H.hipsY=g.scene.getObjectByName('mixamorigHips').position.y;H.headY=W('mixamorigHead');H.chestY=W('mixamorigSpine2');H.chestZ=P.z;H.shY=W('mixamorigLeftArm');
+    H.hipsY=g.scene.getObjectByName('mixamorigHips').position.y;H.headY=W('mixamorigHead');H.chestY=W('mixamorigSpine2');
+    // measured as if the model faced +z (see rigFacing)
+    const fh={scene:g.scene},FQ=rigFacing(fh),turn=FQ.w<0.9999?FQ:null;H.faceQ=FQ;H.faceYaw=fh.faceYaw;H.chestZ=(turn?P.applyQuaternion(turn):P).z;H.shY=W('mixamorigLeftArm');
     const pos=mesh.geometry.attributes.position;let top=0,back=0;
     // packed (quantized) models store whole numbers: the skeleton's rest pose turns them back into real positions
     const D=pos.array instanceof Float32Array?null:new THREE.Matrix4().multiplyMatrices(mesh.skeleton.bones[0].matrixWorld,mesh.skeleton.boneInverses[0]),_v=new THREE.Vector3(),A=pos.array,nq=!pos.normalized?1:A instanceof Int16Array?1/32767:A instanceof Uint16Array?1/65535:A instanceof Int8Array?1/127:A instanceof Uint8Array?1/255:1;
-    for(let i=0;i<pos.count;i++){_v.fromBufferAttribute(pos,i).multiplyScalar(nq);if(D)_v.applyMatrix4(D);const y=_v.y;top=Math.max(top,y);if(y>H.chestY-0.08&&y<H.shY&&Math.abs(_v.x)<0.08)back=Math.min(back,_v.z);}
-    H.top=top;H.back=back;H.scene=g.scene;H.mat=mat;H.mats={};H.busy=false;rigReady(id);},undefined,()=>{H.busy=false;H.fail=true;});}
+    for(let i=0;i<pos.count;i++){_v.fromBufferAttribute(pos,i).multiplyScalar(nq);if(D)_v.applyMatrix4(D);if(turn)_v.applyQuaternion(turn);const y=_v.y;top=Math.max(top,y);if(y>H.chestY-0.08&&y<H.shY&&Math.abs(_v.x)<0.08)back=Math.min(back,_v.z);}
+    H.top=top;H.back=back;H.scene=g.scene;H.mat=mat;H.mats={};H.busy=false;rigRoll(H,id);rigReady(id);},undefined,()=>{H.busy=false;H.fail=true;});}
 function rigReady(id){if(!hero3dReady(HERO3D[id]))return;
   try{if(state==='menu'&&(selChar===id||id.startsWith(selChar+'@')))rebuildPreview();}catch(e){}
   try{(runners||[]).forEach(r=>{if(r.m&&!r.m.rig&&!r.m.glb&&(r.m.rigKey||(r.char&&r.char.id))===id)attachRig(r.m,id);});}catch(e){}}
@@ -3615,8 +3662,11 @@ function toonize(mesh){mesh.material=toonMat(mesh.material);if(!mesh.parent)retu
 function attachRig(m,id){const H=HERO3D[id];if(m.rig||m.glb||!hero3dReady(H))return;
   const S=(m.headY||1.75)/H.headY,inst=cloneRig(H.scene);let mesh=null;inst.traverse(o=>{if(o.isSkinnedMesh){mesh=o;o.frustumCulled=false;o.material=H.skinModel?H.mat:hero3dMat(H,m.skin);}});
   if(mesh&&(H.toon||TOON.all))toonize(mesh);
-  const holder=new THREE.Group();holder.rotation.y=Math.PI;holder.scale.setScalar(S);holder.add(inst);m.root.add(holder);m.root.updateMatrixWorld(true);
+  const holder=new THREE.Group();holder.rotation.y=Math.PI;holder.scale.setScalar(S);holder.add(inst);m.root.add(holder);
   const bone=n=>inst.getObjectByName('mixamorig'+n);
+  // props, cape and gear are fitted on the bind pose: turn a model bound facing +x to face +z first (the moves do the same)
+  const hip=bone('Hips'),hq0=hip&&H.faceQ&&H.faceQ.w<0.9999?hip.quaternion.clone():null;if(hq0)hip.quaternion.premultiply(H.faceQ);
+  m.root.updateMatrixWorld(true);
   // a group on a bone that keeps the simple runner's turn and size, so props made for it still fit
   m.root.matrixWorld.decompose(_rP,_rQ,_rS);
   const wrap=(b,obj)=>{const w=new THREE.Group();b.getWorldPosition(_rP);_rM.compose(_rP,_rQ,_rS);_rM2.copy(b.matrixWorld).invert().multiply(_rM);_rM2.decompose(w.position,w.quaternion,w.scale);b.add(w);if(obj)w.add(obj);return w;};
@@ -3630,7 +3680,7 @@ function attachRig(m,id){const H=HERO3D[id];if(m.rig||m.glb||!hero3dReady(H))ret
   if(m.gearTorso&&m.gearTorso.length)m.gearTorso.forEach(o=>{o.visible=false;});
   if(false&&m.gearTorso&&m.gearTorso.length){const w=wrap(bone('Spine2'),new THREE.Group()).children[0];w.position.z=-H.back*S-0.2;w.position.y=-0.3;m.gearTorso.forEach(o=>w.add(o));}
   if(m.headFlag)m.headFlag.position.y=H.top*S+0.42;
-  m.pelvis.visible=false;
+  m.pelvis.visible=false;if(hq0)hip.quaternion.copy(hq0);
   const mixer=new THREE.AnimationMixer(inst),clips=rigClips(H),acts={};
   for(const k in clips){const a=mixer.clipAction(clips[k]);if(RIG_ONCE.has(k)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}acts[k]=a;}
   const bones={};inst.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});m.rig={mixer,acts,cur:null,skel:mesh.skeleton,holder,key:id,bones};rigPlay(m,'idle');mixer.update(0.01);}
@@ -3655,11 +3705,13 @@ function driveRig(m,r,mode,dt){const R=m.rig;let k='idle',a;
 // the simple runner's joint turns, copied onto the Mixamo bones (each bone turns from its rest pose
 // around the body's own axes; arms first drop from the T-pose so the turns match the hanging arms)
 const _pq=new THREE.Quaternion(),_pq2=new THREE.Quaternion(),_pE=new THREE.Euler(),_pV=new THREE.Vector3(),_pV2=new THREE.Vector3(),_pDn=new THREE.Vector3(0,-1,0);
-function rigRest(H){if(H.restW)return H.restW;const sc=H.scene;sc.updateMatrixWorld(true);const W={},P={};
+function rigRest(H){if(H.restW)return H.restW;const sc=H.scene;sc.updateMatrixWorld(true);const W={},P={},F=H.faceQ&&H.faceQ.w<0.9999?H.faceQ:null;
   ['Hips','Spine','Spine1','Spine2','Neck','Head','LeftArm','LeftForeArm','RightArm','RightForeArm','LeftUpLeg','LeftLeg','RightUpLeg','RightLeg'].forEach(n=>{const b=sc.getObjectByName('mixamorig'+n);if(!b)return;
-    W[n]=b.getWorldQuaternion(new THREE.Quaternion());P[n]=b.parent.getWorldQuaternion(new THREE.Quaternion());});
+    W[n]=b.getWorldQuaternion(new THREE.Quaternion());P[n]=b.parent.getWorldQuaternion(new THREE.Quaternion());
+    // a model bound facing +x: its rest is taken as if it faced +z (the hips' own parent is not turned, so the hips face +z)
+    if(F){W[n].premultiply(F);if(b.parent.isBone)P[n].premultiply(F);}});
   const hang=s=>{const a=sc.getObjectByName('mixamorig'+s+'Arm'),f=sc.getObjectByName('mixamorig'+s+'ForeArm');if(!a||!f)return new THREE.Quaternion();
-    a.getWorldPosition(_pV);f.getWorldPosition(_pV2);return new THREE.Quaternion().setFromUnitVectors(_pV2.sub(_pV).normalize(),_pDn);};
+    a.getWorldPosition(_pV);f.getWorldPosition(_pV2);_pV2.sub(_pV);if(F)_pV2.applyQuaternion(F);return new THREE.Quaternion().setFromUnitVectors(_pV2.normalize(),_pDn);};
   return H.restW={W,P,hL:hang('Left'),hR:hang('Right')};}
 function rigProcPose(m,w){const R=m.rig,H=HERO3D[R.key];if(!H||!H.scene)return;const T=rigRest(H),sk=R.bones;
   const D={},E=(x,y,z)=>new THREE.Quaternion().setFromEuler(_pE.set(-x,y,-z));
@@ -3844,11 +3896,11 @@ pvCanvas.addEventListener('pointermove',e=>{if(pv.drag){pv.rotY=pv.drag.r+(e.cli
 ['pointerup','pointercancel'].forEach(ev=>pvCanvas.addEventListener(ev,e=>{if(pv.drag){if(ev==='pointerup'&&Math.abs(e.clientX-pv.drag.x)<6&&!pv.runner.emote)pvHeroMove(true);else pv.base=pv.rotY;}pv.drag=null;}));
 // The home-screen hero looks at the player: Neck and Head turn toward the camera on top of the move (40% neck,
 // 60% head; at most 60 degrees sideways, 22 up, 12 down; less during a move), eased in, so the move's own head
-// motion still shows. This also lifts the idle's sleepy head-down. Only for models whose head bone carries the
-// lookAt note (Kapwa HD, from tools/3d/fix_kapwa_hd.py); it works for any rigged hero given that note (the face
-// direction comes from its bind pose).
+// motion still shows. This also lifts the idle's sleepy head-down. For models whose head bone carries the lookAt
+// note (Kapwa HD, from tools/3d/fix_kapwa_hd.py) and for the other rigged heroes (RIG_ROLL_HEROES, their own models
+// and skins); the face direction comes from each model's bind pose. Kapwa's race model is left as it was.
 const _lk={q:new THREE.Quaternion(),q2:new THREE.Quaternion(),w:new THREE.Quaternion(),p:new THREE.Vector3(),f:new THREE.Vector3(),t:new THREE.Vector3(),ax:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
-function pvLook(r,dt){const R=r.m&&r.m.rig,H=R&&HERO3D[R.key];if(!H||!H.scene)return;const hd=R.bones.Head,nk=R.bones.Neck;if(!hd||!nk||!hd.userData.lookAt)return;const L=_lk;
+function pvLook(r,dt){const R=r.m&&r.m.rig,H=R&&HERO3D[R.key];if(!H||!H.scene)return;const hd=R.bones.Head,nk=R.bones.Neck;if(!hd||!nk||!(hd.userData.lookAt||RIG_ROLL_HEROES.has(H.hero||R.key)))return;const L=_lk;
   if(!H.faceDir){const sc=H.scene,la=sc.getObjectByName('mixamorigLeftArm'),ra=sc.getObjectByName('mixamorigRightArm'),h0=sc.getObjectByName('mixamorigHead');if(!la||!ra||!h0)return;
     sc.updateMatrixWorld(true);la.getWorldPosition(L.p);ra.getWorldPosition(L.t);L.p.sub(L.t).setY(0).normalize();
     H.faceDir=new THREE.Vector3().crossVectors(L.p,L.up).normalize().applyQuaternion(h0.getWorldQuaternion(L.q).invert());}
