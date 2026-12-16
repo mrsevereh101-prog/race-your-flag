@@ -11,3 +11,9 @@ Headless rendering uses Playwright's Chromium (`/opt/pw-browsers/chromium-1194` 
   `models/anims.json` (bone turns only, hips height, 12–24 fps). `mkready` builds one clip; merge it into
   `models/anims.json` by name (see git history of Oct 13–14 for examples).
 - `strip.mjs`, `dump.mjs`, `sil.py`: older helpers (remove extra textures; outline-based joint finder).
+- `fix_kapwa_hd.py` (+ `kapwa_glb.py`, numpy only, no Blender): rebuilds `models/warrior_hd.glb` (the detailed
+  home-screen Kapwa) from its original version in git: finger/thumb joints on the real knuckles with each finger
+  weighted to its own bones, wrist joints on the limb centre line, the face (lips, chin, jaw) moving with the head
+  only, the small lip/nostril lumps smoothed. Run `python3 tools/3d/fix_kapwa_hd.py` from the repo root; it writes
+  the same file every time. Its bone notes are read by `rigFixTracks` (finger curls, wrist twist, arm IK that keeps
+  the hands where the moves put them) and `pvLook` (home-screen look at the player) in `index.html`.
