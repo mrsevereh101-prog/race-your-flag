@@ -2448,7 +2448,7 @@ function homeAttach(r){const R=r.m&&r.m.rig;if(!R||R.homeOk||!ANIM.home||!ANIM.o
     ANIM.home.clips.forEach(c=>{const times=new Float32Array(c.N);for(let i=0;i<c.N;i++)times[i]=i/c.fps;const tr=[];
       for(const b in c.q)tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',times,Float32Array.from(c.q[b],x=>x/1000)));
       if(c.p){const v=new Float32Array(c.N*3);c.p.forEach((y,i)=>{v[i*3+1]=y/1000*k;});tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,v));}
-      H.hclips[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,tr);});}
+      H.hclips[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,rigFixTracks(H,tr));});}
   for(const n in H.hclips){const a=R.mixer.clipAction(H.hclips[n]);if(!HOME_LOOP.has(n)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}R.acts[n]=a;}
   R.homeOk=true;}
 // a short speech bubble over the home preview
@@ -3519,12 +3519,36 @@ function hero3dReady(H){return H.rig?!!(H.scene&&ANIM.ok):!!H.geo;}
 function loadAnims(){if(ANIM.ok||ANIM.busy)return;ANIM.busy=true;
   fetch('models/anims.json?v=6').then(r=>r.json()).then(d=>{ANIM.data=d;ANIM.ok=true;ANIM.busy=false;
     Object.keys(HERO3D).forEach(id=>{if(HERO3D[id].rig&&HERO3D[id].scene)rigReady(id);});}).catch(()=>{ANIM.busy=false;});}
+// Models fixed by tools/3d/fix_kapwa_hd.py (Kapwa HD, home screen only) carry notes on their bones (bone.userData):
+// clipRest = the finger rest the shared moves were made for, flex = how far a finger joint may bend from the
+// model's own rest about its bend axis (+X), twistShare = how much of the wrist's twist the forearm takes.
+// Each move's finger turn is re-made for those bones: the curl about +X, kept in a real hand's range (fists
+// close without over-curling), little of the sideways part (no crossing), the thumb as it was meant from its rest;
+// part of the wrist twist goes to the forearm. Models without notes (all race models) are not touched.
+const _fx={a:new THREE.Quaternion(),b:new THREE.Quaternion(),c:new THREE.Quaternion(),d:new THREE.Quaternion(),u:new THREE.Vector3(),X:new THREE.Vector3(1,0,0),I:new THREE.Quaternion()};
+function rigFixTracks(H,tr){const sc=H.scene;if(!sc)return tr;
+  if(!H.fixB){H.fixB={};sc.traverse(o=>{const u=o.userData;if(o.isBone&&u&&(u.clipRest||u.twistShare))H.fixB[o.name]={u,r:o.quaternion.clone()};});}
+  const F=H.fixB;if(!Object.keys(F).length)return tr;const byB={};tr.forEach(t=>{if(t.name.endsWith('.quaternion'))byB[t.name.slice(0,-11)]=t;});
+  const {a,b,c,d,X,I}=_fx;
+  for(const nm in byB){const f=F[nm];if(!f||!f.u.clipRest)continue;const v=byB[nm].values,inv=a.fromArray(f.u.clipRest).invert().clone(),th=/Thumb/.test(nm),lim=f.u.flex,k=/1$/.test(nm)?0.25:0;
+    for(let i=0;i<v.length;i+=4){d.fromArray(v,i).normalize();d.premultiply(inv);if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);
+      if(th||!lim){c.copy(f.r).multiply(d);}
+      else{const ang=2*Math.atan2(d.x,d.w);b.setFromAxisAngle(X,ang);d.multiply(b.invert());c.copy(I).slerp(d,k);
+        c.premultiply(f.r).multiply(b.setFromAxisAngle(X,Math.min(lim[1],Math.max(lim[0],ang))));}
+      c.normalize().toArray(v,i);}}
+  ['Left','Right'].forEach(s=>{const fa=F['mixamorig'+s+'ForeArm'],ft=byB['mixamorig'+s+'ForeArm'],ht=byB['mixamorig'+s+'Hand'],hb=sc.getObjectByName('mixamorig'+s+'Hand');
+    if(!fa||!fa.u.twistShare||!ft||!ht||!hb||ft.values.length!==ht.values.length)return;
+    const u=_fx.u.copy(hb.position).normalize(),hr=a.copy(hb.quaternion).invert().clone(),fv=ft.values,hv=ht.values;
+    for(let i=0;i<fv.length;i+=4){d.fromArray(hv,i).normalize().multiply(hr);if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);
+      const ang=2*Math.atan2(d.x*u.x+d.y*u.y+d.z*u.z,d.w)*fa.u.twistShare;b.setFromAxisAngle(u,ang);
+      c.fromArray(fv,i).multiply(b).normalize().toArray(fv,i);c.fromArray(hv,i).premultiply(b.invert()).normalize().toArray(hv,i);}});
+  return tr;}
 // this hero's copy of every move: the shared bone turns plus its own hip height
 function rigClips(H){if(H.clips)return H.clips;const k=H.hipsY/ANIM.data.hips,out={};
   ANIM.data.clips.forEach(c=>{const times=new Float32Array(c.N);for(let i=0;i<c.N;i++)times[i]=i/c.fps;const tr=[];
     for(const b in c.q){const v=Float32Array.from(c.q[b],x=>x/1000);tr.push(new THREE.QuaternionKeyframeTrack(b+'.quaternion',times,v));}
     if(c.p){const v=new Float32Array(c.N*3);c.p.forEach((y,i)=>{v[i*3+1]=y/1000*k;});tr.push(new THREE.VectorKeyframeTrack('mixamorigHips.position',times,v));}
-    out[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,tr);});
+    out[c.n]=new THREE.AnimationClip(c.n,(c.N-1)/c.fps,rigFixTracks(H,tr));});
   return H.clips=out;}
 function loadRig(id){const H=HERO3D[id];if(!H||H.busy||H.scene||H.fail||typeof THREE.GLTFLoader!=='function')return;H.busy=true;loadAnims();
   new THREE.GLTFLoader().load(H.url,g=>{let mesh=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});if(!mesh){H.busy=false;H.fail=true;return;}
@@ -3793,12 +3817,34 @@ function rebuildPreview(emote){
 pvCanvas.addEventListener('pointerdown',e=>{pv.drag={x:e.clientX,r:pv.rotY};try{pvCanvas.setPointerCapture(e.pointerId);}catch(_){} });
 pvCanvas.addEventListener('pointermove',e=>{if(pv.drag){pv.rotY=pv.drag.r+(e.clientX-pv.drag.x)*0.012;}});
 ['pointerup','pointercancel'].forEach(ev=>pvCanvas.addEventListener(ev,e=>{if(pv.drag){if(ev==='pointerup'&&Math.abs(e.clientX-pv.drag.x)<6&&!pv.runner.emote)pvHeroMove(true);else pv.base=pv.rotY;}pv.drag=null;}));
+// The home-screen hero looks at the player: Neck and Head turn toward the camera on top of the move (40% neck,
+// 60% head; at most 60 degrees sideways, 22 up, 12 down; less during a move), eased in, so the move's own head
+// motion still shows. This also lifts the idle's sleepy head-down. Works for every rigged hero (the face
+// direction comes from its bind pose).
+const _lk={q:new THREE.Quaternion(),q2:new THREE.Quaternion(),w:new THREE.Quaternion(),p:new THREE.Vector3(),f:new THREE.Vector3(),t:new THREE.Vector3(),ax:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
+function pvLook(r,dt){const R=r.m&&r.m.rig,H=R&&HERO3D[R.key];if(!H||!H.scene)return;const hd=R.bones.Head,nk=R.bones.Neck;if(!hd||!nk)return;const L=_lk;
+  if(!H.faceDir){const sc=H.scene,la=sc.getObjectByName('mixamorigLeftArm'),ra=sc.getObjectByName('mixamorigRightArm'),h0=sc.getObjectByName('mixamorigHead');if(!la||!ra||!h0)return;
+    sc.updateMatrixWorld(true);la.getWorldPosition(L.p);ra.getWorldPosition(L.t);L.p.sub(L.t).setY(0).normalize();
+    H.faceDir=new THREE.Vector3().crossVectors(L.p,L.up).normalize().applyQuaternion(h0.getWorldQuaternion(L.q).invert());}
+  // undo last frame's turn if no move has set these bones since (otherwise it would add up)
+  const K=R.look||(R.look={y:0,p:0,set:[new THREE.Quaternion(),new THREE.Quaternion()],base:[new THREE.Quaternion(),new THREE.Quaternion()],on:false});
+  if(K.on){if(nk.quaternion.equals(K.set[0]))nk.quaternion.copy(K.base[0]);if(hd.quaternion.equals(K.set[1]))hd.quaternion.copy(K.base[1]);}
+  K.base[0].copy(nk.quaternion);K.base[1].copy(hd.quaternion);
+  hd.updateWorldMatrix(true,false);hd.getWorldPosition(L.p);const f=L.f.copy(H.faceDir).applyQuaternion(hd.getWorldQuaternion(L.q)),t=L.t.copy(pv.cam.position).sub(L.p).normalize();
+  const fy=Math.asin(clamp(f.y,-1,1)),ty=Math.asin(clamp(t.y,-1,1));f.y=0;t.y=0;f.normalize();t.normalize();
+  const D=Math.PI/180,w=r.emote&&r.emote.t>0?0.65:0.9,yaw=clamp(Math.atan2(f.z*t.x-f.x*t.z,f.x*t.x+f.z*t.z),-60*D,60*D)*w,pit=clamp(ty-fy,-12*D,22*D)*w,e=Math.min(1,dt*4);
+  K.y+=(yaw-K.y)*e;K.p+=(pit-K.p)*e;
+  f.applyAxisAngle(L.up,K.y);L.ax.crossVectors(f,L.up).normalize();
+  [[nk,0.4],[hd,0.6]].forEach(([b,s])=>{b.parent.getWorldQuaternion(L.q);   // the bone's turn = parent^-1 * (turn in the world) * parent
+    L.q2.setFromAxisAngle(L.ax,K.p*s).multiply(L.w.setFromAxisAngle(L.up,K.y*s)).multiply(L.q).premultiply(L.q.invert());
+    b.quaternion.premultiply(L.q2);b.updateWorldMatrix(false,true);});
+  K.set[0].copy(nk.quaternion);K.set[1].copy(hd.quaternion);K.on=true;}
 function renderPreview(dt,now){
   if(!pv.runner)return;const w=pvCanvas.clientWidth,h=pvCanvas.clientHeight;if(!w||!h)return;
   if(w!==pv.w||h!==pv.h){pv.w=w;pv.h=h;pv.r.setSize(w,h,false);pv.cam.aspect=w/h;pv.cam.updateProjectionMatrix();}
   homeAttach(pv.runner);pv.autoT-=dt;if(pv.autoT<=0&&!pv.runner.emote){pvHeroMove(false);pv.autoT=rand(5,8);}
   if(!pv.drag)pv.rotY+=((pv.base==null?1.25:pv.base)+Math.sin(now/2600)*(pv.base==null?0.3:0.12)-pv.rotY)*Math.min(1,dt*0.8);
-  pv.runner.m.root.rotation.y=pv.rotY;if(pv.runner.m.headFlag)pv.runner.m.headFlag.visible=false;poseRunner(pv.runner,dt,now);fitPreview(w,h,dt);if(studio.on)studioIdle(pv.runner,now,true);pv.r.render(pv.scene,pv.cam);if(studio.on)studioIdle(pv.runner,now,false);
+  pv.runner.m.root.rotation.y=pv.rotY;if(pv.runner.m.headFlag)pv.runner.m.headFlag.visible=false;poseRunner(pv.runner,dt,now);pvLook(pv.runner,dt);fitPreview(w,h,dt);if(studio.on)studioIdle(pv.runner,now,true);pv.r.render(pv.scene,pv.cam);if(studio.on)studioIdle(pv.runner,now,false);
 }
 // While a picker is open it covers part of the preview, so zoom out and slide the runner
 // into the space that is still visible, keeping the whole body (and flag) on screen.
