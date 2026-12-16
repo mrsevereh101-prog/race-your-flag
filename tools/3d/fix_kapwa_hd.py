@@ -15,8 +15,12 @@ What it changes (bone names and hierarchy stay the same; the bind pose looks the
     the thumb keeps its old +X as far as it can. Every finger vertex
     gets weights only from its own finger chain, blended across each knuckle over a few mm; the web and palm
     share between neighbours. The forearm/hand split at the wrist is kept.
- 2. Arms. The upper-arm, elbow and wrist joints move (sideways only) onto the centre line of the limb.
-    World rotations of those bones do not change, so the moves drive them exactly as before.
+ 2. Arms. The wrist joints move (sideways only) onto the centre line of the limb; world rotations do not change.
+    The shoulder and elbow joints stay where they were: moving them onto the centre line too (they sit 2-3 cm in
+    front of it) put the hands 2-5 cm away from where each move puts them (hands into each other at the belt in
+    h_round), and an IK that puts the hands back then had to straighten the arms (idle, cheer). With the wrist
+    alone the hands land up to 2 cm off; the game's IK (clipPos note below) puts them back with the elbow bend
+    changed by a few degrees. --arm-joints picks other joints.
  3. Face. Everything above the jaw line (lips, chin, jaw, ears) is weighted 100% to Head; the Head-to-neck
     blend happens only in the neck. Small lumps (lip corner B2, right nostril wing B1, upper lip B4) and the
     dent under the lower lip are smoothed with a local Taubin smooth with radial falloff (positions only;
@@ -24,9 +28,12 @@ What it changes (bone names and hierarchy stay the same; the bind pose looks the
  4. Inverse bind matrices are recomputed from the new joints, so the skinned mesh in its bind pose does not move.
  5. Notes for the game in the bones' glTF extras (three.js puts them in bone.userData): clipRest (the finger rest
     the shared moves were made for), flex (how far each finger joint may bend from this model's rest) and, on the
-    forearms, twistShare. index.html (rigFixTracks) uses them when it builds this model's copy of the moves: each
-    finger curls about its own bend axis within a real hand's range, and half the wrist twist goes to the forearm.
-    Models without these notes (every race model) are not touched.
+    forearms, twistShare. On the upper arm, forearm and hand bones, clipPos: the bone's old position, the one the
+    moves were made for. index.html (rigFixTracks) uses them when it builds this model's copy of the moves: each
+    finger curls about its own bend axis within a real hand's range, half the wrist twist goes to the forearm, and
+    a two-bone IK per frame puts each hand exactly where (and as) the move put it on the old skeleton.
+    On the head bone, lookAt: the home screen turns this hero's head toward the player (pvLook in index.html).
+    Models without these notes (every race model, every other hero) are not touched.
 
 Needs Python 3 + numpy. No Blender.
 """
@@ -304,6 +311,7 @@ def new_skeleton(M, joints, arms):
     return T, R
 
 
+ARM_JOINTS = ('Hand',)              # arm joints moved onto the limb centre line ('Arm', 'ForeArm', 'Hand' possible)
 FLEX_MAX = (88.0, 100.0, 70.0)      # most a finger may bend in all at MCP, PIP, DIP (degrees)
 FLEX_MIN = -8.0                     # and back the other way
 TWIST_SHARE = 0.5                   # share of the wrist's twist the game moves into the forearm
@@ -483,6 +491,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(REPO, 'models', 'warrior_hd.glb'))
     ap.add_argument('--report', default=None, help='write a JSON report of what changed')
     ap.add_argument('--no-face-shape', action='store_true')
+    ap.add_argument('--arm-joints', default=','.join(ARM_JOINTS), help='arm joints to move onto the limb centre line (default %(default)s; empty = none)')
     args = ap.parse_args()
     g = GLB(git_blob(REPO, SRC_BLOB)); M = Mesh(g); S = M.s
     rep = {'source_blob': SRC_BLOB}
@@ -493,7 +502,8 @@ def main():
         joints[side] = {f: place_digit(M, D[f], f, side, axes) for f in DIGITS}
     # 2. arms
     arms = {}
-    for side in ('Right', 'Left'): arms.update(centre_arms(M, side))
+    keep = {b for b in args.arm_joints.split(',') if b}
+    for side in ('Right', 'Left'): arms.update({n: p for n, p in centre_arms(M, side).items() if n[len(side):] in keep})
     rep['arm_joint_moves_mm'] = {n: [round(float(x) * 1000, 1) for x in (p - M.W0[n][:3, 3])] for n, p in arms.items()}
     # 3. skeleton + inverse bind matrices (bind pose unchanged)
     T, R = new_skeleton(M, joints, arms)
@@ -546,6 +556,10 @@ def main():
                     ex['flex'] = sorted([round(float(curl * lo), 4), round(float(curl * hi), 4)])
                 g.nodes[S.node[n]]['extras'] = ex
         g.nodes[S.node[side + 'ForeArm']]['extras'] = {'twistShare': TWIST_SHARE}
+        # the old (move-made) positions of the arm joints, for the game's IK that keeps the hands where the moves put them
+        for b in ('Arm', 'ForeArm', 'Hand'):
+            g.nodes[S.node[side + b]].setdefault('extras', {})['clipPos'] = [round(float(x), 7) for x in S.T[side + b]]
+    g.nodes[S.node['Head']]['extras'] = {'lookAt': True}
     g.js['asset'].setdefault('extras', {})['kapwaFix'] = 'tools/3d/fix_kapwa_hd.py from blob ' + SRC_BLOB[:12]
     data = g.tobytes()
     with open(args.out, 'wb') as fo: fo.write(data)

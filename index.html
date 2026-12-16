@@ -3524,10 +3524,34 @@ function loadAnims(){if(ANIM.ok||ANIM.busy)return;ANIM.busy=true;
 // model's own rest about its bend axis (+X), twistShare = how much of the wrist's twist the forearm takes.
 // Each move's finger turn is re-made for those bones: the curl about +X, kept in a real hand's range (fists
 // close without over-curling), little of the sideways part (no crossing), the thumb as it was meant from its rest;
-// part of the wrist twist goes to the forearm. Models without notes (all race models) are not touched.
+// part of the wrist twist goes to the forearm. clipPos (upper arm, forearm, hand) = the joint's old place, the one
+// the moves were made for: the wrist joint now sits on the limb centre line, so the same turns would put the hand
+// up to 2 cm off; a two-bone IK per frame puts each hand back where (and as) the move puts it, with the elbow in
+// the move's own bend plane. Models without notes (all race models) are not touched.
 const _fx={a:new THREE.Quaternion(),b:new THREE.Quaternion(),c:new THREE.Quaternion(),d:new THREE.Quaternion(),u:new THREE.Vector3(),X:new THREE.Vector3(1,0,0),I:new THREE.Quaternion()};
+const _ik={qa:new THREE.Quaternion(),qf:new THREE.Quaternion(),qh:new THREE.Quaternion(),Rf:new THREE.Quaternion(),Rh:new THREE.Quaternion(),Ra:new THREE.Quaternion(),q:new THREE.Quaternion(),
+  T:new THREE.Vector3(),d:new THREE.Vector3(),E:new THREE.Vector3(),h:new THREE.Vector3(),p:new THREE.Vector3(),w:new THREE.Vector3()};
+function rigArmIK(sc,F,byB,s){const n=['Arm','ForeArm','Hand'].map(b=>'mixamorig'+s+b),f=n.map(k=>F[k]),t=n.map(k=>byB[k]),bo=n.map(k=>sc.getObjectByName(k));
+  if(f.some(x=>!x||!x.u.clipPos)||t.some(x=>!x)||bo.some(x=>!x)||t[1].values.length!==t[0].values.length||t[2].values.length!==t[0].values.length)return;
+  const K=_ik,P0=f.map(x=>new THREE.Vector3().fromArray(x.u.clipPos)),P1=bo.map(b=>b.position),[ra,rf,rh]=f.map(x=>x.r);
+  // C: the new wrist joint in the hand's own frame, measured from the old one (bind pose, upper-arm parent's frame)
+  const C=P1[2].clone().applyQuaternion(rf).add(P1[1]).applyQuaternion(ra).add(P1[0]).sub(P0[2].clone().applyQuaternion(rf).add(P0[1]).applyQuaternion(ra).add(P0[0]))
+    .applyQuaternion(K.q.copy(ra).multiply(rf).multiply(rh).invert());
+  const L1=P1[1].length(),L2=P1[2].length(),va=t[0].values,vf=t[1].values,vh=t[2].values;
+  for(let i=0;i<va.length;i+=4){K.qa.fromArray(va,i).normalize();K.qf.fromArray(vf,i).normalize();K.qh.fromArray(vh,i).normalize();
+    K.Rf.copy(K.qa).multiply(K.qf);K.Rh.copy(K.Rf).multiply(K.qh);
+    // where the move puts the hand on the old skeleton = where the new wrist joint must go
+    K.T.copy(C).applyQuaternion(K.Rh).add(K.w.copy(P0[2]).applyQuaternion(K.Rf)).add(K.w.copy(P0[1]).applyQuaternion(K.qa)).add(P0[0]);
+    const d=K.d.copy(K.T).sub(P1[0]);let D=d.length();if(D<1e-6)continue;d.divideScalar(D);D=clamp(D,Math.abs(L1-L2)+1e-4,L1+L2-1e-4);
+    const x=(L1*L1-L2*L2+D*D)/(2*D),r=Math.sqrt(Math.max(0,L1*L1-x*x));
+    K.h.copy(P1[1]).applyQuaternion(K.qa);K.p.copy(d).multiplyScalar(-K.h.dot(d)).add(K.h);if(K.p.lengthSq()>1e-12)K.p.normalize();
+    K.E.copy(d).multiplyScalar(x).addScaledVector(K.p,r);                       // elbow, from the shoulder joint
+    K.Ra.setFromUnitVectors(K.h.normalize(),K.w.copy(K.E).normalize()).multiply(K.qa);
+    K.Rf.copy(K.Ra).multiply(K.qf);K.h.copy(P1[2]).applyQuaternion(K.Rf).normalize();K.w.copy(d).multiplyScalar(D).sub(K.E).normalize();
+    K.Rf.premultiply(K.q.setFromUnitVectors(K.h,K.w));
+    K.Ra.toArray(va,i);K.q.copy(K.Ra).invert().multiply(K.Rf).normalize().toArray(vf,i);K.q.copy(K.Rf).invert().multiply(K.Rh).normalize().toArray(vh,i);}}
 function rigFixTracks(H,tr){const sc=H.scene;if(!sc)return tr;
-  if(!H.fixB){H.fixB={};sc.traverse(o=>{const u=o.userData;if(o.isBone&&u&&(u.clipRest||u.twistShare))H.fixB[o.name]={u,r:o.quaternion.clone()};});}
+  if(!H.fixB){H.fixB={};sc.traverse(o=>{const u=o.userData;if(o.isBone&&u&&(u.clipRest||u.twistShare||u.clipPos))H.fixB[o.name]={u,r:o.quaternion.clone()};});}
   const F=H.fixB;if(!Object.keys(F).length)return tr;const byB={};tr.forEach(t=>{if(t.name.endsWith('.quaternion'))byB[t.name.slice(0,-11)]=t;});
   const {a,b,c,d,X,I}=_fx;
   for(const nm in byB){const f=F[nm];if(!f||!f.u.clipRest)continue;const v=byB[nm].values,inv=a.fromArray(f.u.clipRest).invert().clone(),th=/Thumb/.test(nm),lim=f.u.flex,k=/1$/.test(nm)?0.25:0;
@@ -3536,6 +3560,7 @@ function rigFixTracks(H,tr){const sc=H.scene;if(!sc)return tr;
       else{const ang=2*Math.atan2(d.x,d.w);b.setFromAxisAngle(X,ang);d.multiply(b.invert());c.copy(I).slerp(d,k);
         c.premultiply(f.r).multiply(b.setFromAxisAngle(X,Math.min(lim[1],Math.max(lim[0],ang))));}
       c.normalize().toArray(v,i);}}
+  ['Left','Right'].forEach(s=>rigArmIK(sc,F,byB,s));
   ['Left','Right'].forEach(s=>{const fa=F['mixamorig'+s+'ForeArm'],ft=byB['mixamorig'+s+'ForeArm'],ht=byB['mixamorig'+s+'Hand'],hb=sc.getObjectByName('mixamorig'+s+'Hand');
     if(!fa||!fa.u.twistShare||!ft||!ht||!hb||ft.values.length!==ht.values.length)return;
     const u=_fx.u.copy(hb.position).normalize(),hr=a.copy(hb.quaternion).invert().clone(),fv=ft.values,hv=ht.values;
@@ -3819,10 +3844,11 @@ pvCanvas.addEventListener('pointermove',e=>{if(pv.drag){pv.rotY=pv.drag.r+(e.cli
 ['pointerup','pointercancel'].forEach(ev=>pvCanvas.addEventListener(ev,e=>{if(pv.drag){if(ev==='pointerup'&&Math.abs(e.clientX-pv.drag.x)<6&&!pv.runner.emote)pvHeroMove(true);else pv.base=pv.rotY;}pv.drag=null;}));
 // The home-screen hero looks at the player: Neck and Head turn toward the camera on top of the move (40% neck,
 // 60% head; at most 60 degrees sideways, 22 up, 12 down; less during a move), eased in, so the move's own head
-// motion still shows. This also lifts the idle's sleepy head-down. Works for every rigged hero (the face
+// motion still shows. This also lifts the idle's sleepy head-down. Only for models whose head bone carries the
+// lookAt note (Kapwa HD, from tools/3d/fix_kapwa_hd.py); it works for any rigged hero given that note (the face
 // direction comes from its bind pose).
 const _lk={q:new THREE.Quaternion(),q2:new THREE.Quaternion(),w:new THREE.Quaternion(),p:new THREE.Vector3(),f:new THREE.Vector3(),t:new THREE.Vector3(),ax:new THREE.Vector3(),up:new THREE.Vector3(0,1,0)};
-function pvLook(r,dt){const R=r.m&&r.m.rig,H=R&&HERO3D[R.key];if(!H||!H.scene)return;const hd=R.bones.Head,nk=R.bones.Neck;if(!hd||!nk)return;const L=_lk;
+function pvLook(r,dt){const R=r.m&&r.m.rig,H=R&&HERO3D[R.key];if(!H||!H.scene)return;const hd=R.bones.Head,nk=R.bones.Neck;if(!hd||!nk||!hd.userData.lookAt)return;const L=_lk;
   if(!H.faceDir){const sc=H.scene,la=sc.getObjectByName('mixamorigLeftArm'),ra=sc.getObjectByName('mixamorigRightArm'),h0=sc.getObjectByName('mixamorigHead');if(!la||!ra||!h0)return;
     sc.updateMatrixWorld(true);la.getWorldPosition(L.p);ra.getWorldPosition(L.t);L.p.sub(L.t).setY(0).normalize();
     H.faceDir=new THREE.Vector3().crossVectors(L.p,L.up).normalize().applyQuaternion(h0.getWorldQuaternion(L.q).invert());}
