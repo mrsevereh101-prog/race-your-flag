@@ -2409,7 +2409,7 @@ const PLACE_FLAGS=[30,20,10,-5,-10,-15,-15,-15];
 const heroName=ch=>ch.hn?`${ch.hn} · ${ch.name}`:ch.name;
 const ITEMS={banana:{name:'Banana Peel',icon:'🍌'},rocket:{name:'Rocket',icon:'🚀'},freeze:{name:'Freeze Bomb',icon:'❄️'},turbo:{name:'Turbo Shoes',icon:'💨'},shield:{name:'Shield',icon:'🛡️'},mine:{name:'Land Mine',icon:'💣'},ghost:{name:'Ghost',icon:'👻'},fire:{name:'Fire Trail',icon:'🔥'},swap:{name:'Lead Swap',icon:'🔄'}};
 /* ---------- 3D icons: pictures in img/icons/<name>.webp take the place of the emoji ---------- */
-const ICO=new Set('att_amulet att_band att_battery att_cape att_clover att_crown att_halo att_jetpack att_shades att_wings box chat coin collection cup_bronze cup_diamond cup_gold cup_silver d_banner d_clock d_map d_neon d_poster decorate emotes f_arcade f_chair f_couch f_guitar f_plant f_radio f_tv f_weights fc_crown g_bouquet g_box g_friend g_heart g_teddy gem gp_points gp_trophy guild item_banana item_fire item_freeze item_ghost item_mine item_rocket item_shield item_turbo lo_aegis lo_bubble lo_dart lo_escape lo_meteor lo_net lo_ram lo_shock lo_titan lo_vortex luck luck_golden luck_jackpot lv_shield m_hits m_marathon m_online m_podium m_survivor menu_boards menu_inbox menu_room menu_settings menu_store mon_BRA mon_EGY mon_FRA mon_GBR mon_HTI mon_IND mon_ITA mon_JPN mon_MEX mon_USA mon_fountain mon_giant mon_hall perk_charge perk_comeback perk_double perk_magnet perk_nullify perk_shield perk_start power_lightning power_quake power_slash power_trees power_wind rank_champs rank_city rank_continent rank_country rank_county rank_global rank_region rank_sea rank_state rank_street rank_track rar_com rar_epic rar_leg rar_myth rar_rare skin_ancientoak skin_celestial skin_classic skin_continentchamp skin_crimson skin_dunewalker skin_forgeking skin_frost skin_frostgiant skin_gold skin_inferno skin_jungle skin_krakenlord skin_moonblade skin_mountainking skin_neon skin_oni skin_phoenix skin_rookie skin_sakura skin_shadow skin_shadowranger skin_sirenqueen skin_skyemperor skin_stormlord skin_stormtide skin_tidecaller skin_titan skin_warlord skin_worldtree stopwatch strength swap tab_challenges tab_online tab_quick task trk_amazon trk_antarctica trk_canyon trk_city trk_coast trk_giza trk_glacier trk_grandcanyon trk_greatwall trk_haiti trk_outback trk_paris trk_sahara trk_stadium trk_streets xp'.split(' '));
+const ICO=new Set('att_amulet att_band att_battery att_cape att_clover att_crown att_halo att_jetpack att_shades att_wings box chat coin collection cup_bronze cup_diamond cup_gold cup_silver d_banner d_clock d_map d_neon d_poster decorate emotes f_arcade f_chair f_couch f_guitar f_plant f_radio f_tv f_weights fc_crown g_bouquet g_box g_friend g_heart g_teddy gem gp_points gp_trophy guild item_banana item_fire item_freeze item_ghost item_mine item_rocket item_shield item_turbo lo_aegis lo_bubble lo_dart lo_escape lo_meteor lo_net lo_ram lo_shock lo_titan lo_vortex luck luck_golden luck_jackpot lv_shield m_hits m_marathon m_online m_podium m_survivor menu_boards menu_inbox menu_room menu_settings menu_store mon_BRA mon_EGY mon_FRA mon_GBR mon_HTI mon_IND mon_ITA mon_JPN mon_MEX mon_USA mon_fountain mon_giant mon_hall perk_charge perk_comeback perk_double perk_magnet perk_nullify perk_shield perk_start power_lightning power_quake power_slash power_trees power_wind rank_champs rank_city rank_continent rank_country rank_county rank_global rank_region rank_sea rank_state rank_street rank_track rar_com rar_epic rar_leg rar_myth rar_rare skin_ancientoak skin_celestial skin_classic skin_continentchamp skin_crimson skin_dunewalker skin_forgeking skin_frost skin_frostgiant skin_gold skin_inferno skin_jungle skin_krakenlord skin_moonblade skin_mountainking skin_neon skin_oni skin_phoenix skin_rookie skin_sakura skin_shadow skin_shadowranger skin_sirenqueen skin_skyemperor skin_stormlord skin_stormtide skin_tidecaller skin_titan skin_warlord skin_worldtree stopwatch strength swap tab_challenges tab_online tab_quick task trk_amazon trk_antarctica trk_canyon trk_city trk_coast trk_giza trk_glacier trk_grandcanyon trk_greatwall trk_haiti trk_outback trk_paris trk_sahara trk_stadium trk_streets trk_tulips xp'.split(' '));
 const ICO_KIND={item:k=>k==='swap'?'swap':'item_'+k,lo:k=>'lo_'+k,perk:k=>k==='swap'||k==='luck'?k:'perk_'+k,att:k=>'att_'+k,skin:k=>'skin_'+k,room:k=>k,trk:k=>'trk_'+k,rar:k=>'rar_'+k,
   rank:n=>/^world/i.test(n)?'rank_champs':'rank_'+String(n).toLowerCase(),power:h=>({samurai:'power_slash',warrior:'power_lightning',archer:'power_wind',elf:'power_trees',dwarf:'power_quake',queen:'power_stampede',knight:'power_light',shaolin:'power_fire',viking:'power_blizzard',robot:'power_laser',rapper:'power_bass'})[h]};
 const icoOf=(kind,id)=>{const a=id==null?'':ICO_KIND[kind](id);return a&&ICO.has(a)?a:'';};
@@ -2534,9 +2534,16 @@ const THEMES=[
   sky:['#2a78cf','#86c4f0','#fff0c8'],fog:0xd6e6ee,near:70,far:340,hemi:[0xfff4e0,0x6a5038,0.88],sun:0.75,
   amp:2.2,slope:0,ph:1.3,patch:'water',weather:null,hurdle:'baskets',bar:'flagbanner',wall:'taptap',paint:'haitistone',line:'#fff6dc',dash:true,edge:'curb',
   side:'city',ground:[0xb89a72,0xa88a62],dust:[0.75,0.65,0.5],card:['#86c4f0','#d21034']},
+  {id:'tulips',name:'Tulip Dykes',region:'Europe',blurb:'Run the dykes of Holland: striped tulip fields, canals and a row of turning windmills, then a sprint over the drawbridge to the finish.',
+  sky:['#5aa2e0','#9fd0ee','#bfe3f2'],fog:0xbfe3f2,near:90,far:380,camFar:390,hemi:[0xfff6e6,0x7a8a60,0.8],sun:0.55,
+  amp:0,slope:0,ph:0,bumps:d=>tulipBumps(d),turnsFor:T=>TULIP_TURNS[T]||TULIP_TURNS[1500],patch:null,weather:null,hurdle:'tulipcrates',bar:'canalbeam',wall:'flowercart',paint:'dykeasphalt',line:'#fff6d8',dash:true,edge:'tulipcurb',
+  side:'polder',ground:[0x6fb04a,0x7fba55],dust:[0.55,0.5,0.4],card:['#9fd0ee','#e8467c']},
 ];
-const WALL_NAME={taptap:'a tap-tap',bus:'a taxi',boulder:'a boulder',crates:'the crates',limestone:'a stone block',moss:'a mossy rock',iceblock:'an ice block'};
+const WALL_NAME={taptap:'a tap-tap',flowercart:'a flower cart',bus:'a taxi',boulder:'a boulder',crates:'the crates',limestone:'a stone block',moss:'a mossy rock',iceblock:'an ice block'};
 // Turns: [centre (m), half-length (m), curvature (1/radius); + turns left, - turns right]. Heading never passes 90°, so no course doubles back on itself.
+// Tulip Dykes bends to fit each lap length: a long left-hand sweep over the dyke, straight run-in to the finish.
+const TULIP_TURNS={1500:[[210,100,1/280],[480,110,-1/250],[900,140,1/450],[1180,100,-1/260],[1360,70,1/320]],
+  900:[[120,90,1/280],[320,80,-1/250],[550,140,1/450],[770,70,-1/260]],700:[[110,80,1/300],[400,140,1/450]]};
 const TURNS={
   streets:[[200,72,1/55],[420,72,-1/55],[640,66,-1/55],[860,83,1/55],[1080,66,1/55],[1300,83,-1/55]],
   city:[[300,100,1/200],[700,120,-1/200],[1100,110,1/220]],
@@ -2552,6 +2559,7 @@ const TURNS={
   outback:[[400,150,1/300],[900,150,-1/300],[1300,100,1/300]],
   antarctica:[[300,100,-1/170],[700,110,1/170],[1100,110,-1/170]],
   haiti:[[260,80,1/110],[560,80,-1/110],[860,90,1/120],[1160,80,-1/110]],
+  tulips:TULIP_TURNS[1500],
 };
 THEMES.forEach(t=>t.turns=TURNS[t.id]||null);
 const themeById=id=>THEMES.find(t=>t.id===id)||THEMES[0];
@@ -2575,7 +2583,7 @@ function W(x,d,y,out){cl(d);out=out||new THREE.Vector3();return out.set(_w.x+Mat
 const heading=d=>cl(d).t;
 const backDir=d=>{const t=cl(d).t;return {x:Math.sin(t),z:Math.cos(t)};};
 function nearTrack(p,min){for(let d=-150;d<TRACK+500;d+=8){cl(d);const dx=p.x-_w.x,dz=p.z-_w.z;if(dx*dx+dz*dz<min*min)return true;}return false;}
-function heightFn(th){return d=>{const e=smooth01(d/90)*smooth01((TRACK+30-d)/90);return e*th.amp*(0.62*Math.sin(d*0.0105+th.ph)+0.38*Math.sin(d*0.031+th.ph*1.7))+th.slope*clamp(d,-80,TRACK+400);};}
+function heightFn(th){return d=>{const e=smooth01(d/90)*smooth01((TRACK+30-d)/90);return e*th.amp*(0.62*Math.sin(d*0.0105+th.ph)+0.38*Math.sin(d*0.031+th.ph*1.7))+th.slope*clamp(d,-80,TRACK+400)+(th.bumps?th.bumps(d):0);};}
 function sideFn(th){
   if(th.side==='city')return (x)=>Math.abs(x)>7?0.18:0;
   if(th.side==='canyon')return (x,d)=>{const t=Math.abs(x)-7.5;if(t<=0)return 0;return Math.min(46,Math.pow(t,1.45)*0.5*(0.7+0.6*vnoise(x*0.08,d*0.02)));};
@@ -2585,6 +2593,7 @@ function sideFn(th){
   if(th.side==='rim')return (x,d)=>{if(x<-7.5)return -Math.min(80,Math.pow(-x-7.5,1.55)*0.7);if(x>7.5)return (x-7.5)*0.14+vnoise(x*0.1,d*0.04)*1.5*Math.min(1,(x-7.5)/6);return 0;};
   if(th.side==='jungle')return (x,d)=>{const t=Math.abs(x)-7.5;if(t<=0)return 0;return 0.15+vnoise(x*0.12,d*0.06)*0.8*Math.min(1,t/4);};
   if(th.side==='hills')return (x,d)=>{const t=Math.abs(x)-7.5;if(t<=0)return 0;return t*0.16+6*vnoise(x*0.04,d*0.015)*Math.min(1,t/10);};
+  if(th.side==='polder')return (x,d)=>Hf(d)*(tulipR(Math.abs(x))-1);
   if(th.side==='shelf')return (x,d)=>{const t=Math.abs(x)-7.5;if(t<=0)return 0;return t<28?0.12+vnoise(x*0.1,d*0.05)*0.4:-(t-28)*0.35;};
   return ()=>-0.02;
 }
@@ -2699,23 +2708,30 @@ Object.assign(TRACK_PAINT,{
   paving:(c,w,h)=>{R(c,0,0,w,h,'#7d786c');for(let y=0;y<h;y+=32)for(let x=(y/32%2)*24;x<w;x+=48){const v=Math.floor(rand(-14,14));R(c,x+2,y+2,44,28,`rgb(${160+v},${152+v},${136+v})`);}},
   cobble:(c,w,h)=>{R(c,0,0,w,h,'#4a4540');for(let y=0;y<h;y+=16)for(let x=(y/16%2)*8;x<w;x+=16){const v=Math.floor(rand(-18,18));c.fillStyle=`rgb(${120+v},${114+v},${106+v})`;c.beginPath();c.ellipse(x+8,y+8,7,6.5,0,0,TAU);c.fill();}},
   haitistone:(c,w,h)=>{noiseFill(c,w,h,'#5e5446',24,[1,.92,.8]);for(let y=0;y<h;y+=22)for(let x=(y/22%2)*14;x<w;x+=28){const v=Math.floor(rand(-20,16));c.fillStyle=`rgba(${118+v},${106+v},${90+v},.6)`;c.beginPath();c.ellipse(x+14,y+11,12.5,9.5,rand(-0.2,0.2),0,TAU);c.fill();}c.strokeStyle='rgba(50,40,30,.35)';c.lineWidth=1.4;for(let i=0;i<9;i++){c.beginPath();let x=Math.random()*w,y=Math.random()*h;c.moveTo(x,y);for(let k=0;k<5;k++){x+=rand(-14,14);y+=rand(6,18);c.lineTo(x,y);}c.stroke();}for(let i=0;i<4;i++){c.fillStyle='rgba(70,90,110,.18)';c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,rand(10,26),rand(5,10),0,0,TAU);c.fill();}},
+  dykeasphalt:(c,w,h)=>{noiseFill(c,w,h,'#5a5560',16,[1,1,1]);for(let i=0;i<260;i++){c.fillStyle=`rgba(255,255,255,${Math.random()*0.1})`;c.fillRect(Math.random()*w,Math.random()*h,2,2);}},
   reddirt:(c,w,h)=>{noiseFill(c,w,h,'#b8542a',32,[1,.6,.4]);for(let i=0;i<200;i++){c.fillStyle=`rgba(255,220,180,${Math.random()*0.15})`;c.fillRect(Math.random()*w,Math.random()*h,2,2);}},
 });
+EDGE_PAINT.tulipcurb=(c,w,h)=>{noiseFill(c,w,h,'#e6e2da',10,[1,1,1]);for(let x=32;x<w;x+=64)R(c,x,0,32,h,'#e8467c');R(c,0,0,w,4,'rgba(0,0,0,.15)');};
 const EDGE_ALPHA={fence:1,snowbank:1,rope:1,rails:1,leaves:1};
 
 function skyTexture(cols){const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,cols[0]);g.addColorStop(0.55,cols[1]);g.addColorStop(1,cols[2]);x.fillStyle=g;x.fillRect(0,0,4,256);return new THREE.CanvasTexture(c);}
 
+// A theme's sky, fog, lights and view distance. While the plaza or the Race Desk is open it owns the scene's look and
+// restores the saved look when it closes, so a world built meanwhile must update that saved look instead.
+function applyLook(L){
+  const host=[plaza,locker].find(h=>h&&h.active&&h.saved);
+  if(host){const S=host.saved;if(S.bg&&S.bg!==L.bg&&S.bg.dispose)S.bg.dispose();Object.assign(S,L);return;}
+  if(scene.background&&scene.background.dispose)scene.background.dispose();
+  scene.background=L.bg;scene.fog=L.fog;hemi.color.setHex(L.hc);hemi.groundColor.setHex(L.hg);hemi.intensity=L.hi;sun.intensity=L.si;camera.far=L.far;camera.updateProjectionMatrix();
+}
 function buildWorld(th){
   clearRace();courseClear();
   if(world){scene.remove(world);disposeTree(world);}
-  if(scene.background&&scene.background.dispose)scene.background.dispose();
   world=new THREE.Group();scene.add(world);
   if(street){street.texA.dispose();street.texB.dispose();street.texC.dispose();street=null;}stadiumMats=[];for(const k in neonCache)delete neonCache[k];
-  sunDisc=null;seaMesh=null;
-  TH=th;buildCenterline(th);Hf=heightFn(th);Sf=sideFn(th);
-  scene.background=skyTexture(th.sky);
-  scene.fog=new THREE.Fog(th.fog,th.near,th.far);camera.far=th.far+60;camera.updateProjectionMatrix();
-  hemi.color.setHex(th.hemi[0]);hemi.groundColor.setHex(th.hemi[1]);hemi.intensity=th.hemi[2];sun.intensity=th.sun;
+  sunDisc=null;seaMesh=null;tulipFx=null;
+  TH=th;if(th.turnsFor)th.turns=th.turnsFor(TRACK);buildCenterline(th);Hf=heightFn(th);Sf=sideFn(th);
+  applyLook({bg:skyTexture(th.sky),fog:new THREE.Fog(th.fog,th.near,th.far),hc:th.hemi[0],hg:th.hemi[1],hi:th.hemi[2],si:th.sun,far:th.camFar||th.far+60});
   const D0=-90,D1=TRACK+320;
   // ground
   const gA=new THREE.Color(th.ground[0]),gB=new THREE.Color(th.ground[1]),tmp=new THREE.Color();
@@ -2728,10 +2744,10 @@ function buildWorld(th){
     if(th.side==='coast'){if(x<-7.5)return tmp.copy(gA).lerp(new THREE.Color(0xcfae74),clamp((-x-7.5)/12,0,1));return tmp.copy(new THREE.Color(0x5f9a4a)).lerp(new THREE.Color(0x7aae55),vnoise(x*0.1,d*0.05));}
     return tmp.copy(gA).lerp(gB,vnoise(x*0.1,d*0.04));};
   const ground=new THREE.Mesh(ribbon(xs,D0,D1,6,(x,d)=>Hf(d)+Sf(x,d)-(Math.abs(x)<7.2?0.06:0),(x,d)=>[x/8,d/8],gcol),new THREE.MeshLambertMaterial({vertexColors:true}));
-  world.add(ground);
+  ground.userData.standin=1;world.add(ground); // standin: replaced when a track model (TRACK3D) arrives
   // track surface
   const trackTex=canvasTex(256,256,TRACK_PAINT[th.paint]);
-  world.add(new THREE.Mesh(ribbon([-6.6,0,6.6],D0,D1,3,(x,d)=>Hf(d),(x,d)=>[x/6.6,d/6.6]),new THREE.MeshLambertMaterial({map:trackTex})));
+  {const road=new THREE.Mesh(ribbon([-6.6,0,6.6],D0,D1,3,(x,d)=>Hf(d),(x,d)=>[x/6.6,d/6.6]),new THREE.MeshLambertMaterial({map:trackTex}));road.userData.standin=1;world.add(road);}
   // lane lines
   const lineTex=th.dash?canvasTex(8,64,(c,w,h)=>{c.clearRect(0,0,w,h);R(c,0,0,w,h*0.55,th.line);}):null;
   const lineMat=th.dash?new THREE.MeshBasicMaterial({map:lineTex,transparent:true,alphaTest:0.5}):new THREE.MeshBasicMaterial({color:th.line});
@@ -2739,14 +2755,14 @@ function buildWorld(th){
   // edge walls
   const eTex=canvasTex(th.edge==='ads'?512:256,64,EDGE_PAINT[th.edge]);
   const eMat=new THREE.MeshLambertMaterial({map:eTex,side:THREE.DoubleSide,transparent:!!EDGE_ALPHA[th.edge],alphaTest:EDGE_ALPHA[th.edge]?0.4:0});
-  [-1,1].forEach(s=>world.add(new THREE.Mesh(wallRibbon(s*6.95,D0,D1,3,0,th.edge==='snowbank'?1.1:0.9,Hf,th.edge==='ads'?16:8),eMat)));
+  [-1,1].forEach(s=>{const e=new THREE.Mesh(wallRibbon(s*6.95,D0,D1,3,0,th.edge==='snowbank'?1.1:0.9,Hf,th.edge==='ads'?16:8),eMat);e.userData.standin=1;world.add(e);});
   // start & finish
   const lineW=new THREE.MeshBasicMaterial({color:0xffffff});
   world.add(new THREE.Mesh(ribbon([-6,6],-0.55,-0.25,0.3,(x,d)=>Hf(d)+0.02,()=>[0,0]),lineW));
   const checker=canvasTex(128,16,(c)=>{for(let i=0;i<16;i++)for(let j=0;j<2;j++)R(c,i*8,j*8,8,8,(i+j)%2?'#111':'#fff');});checker.repeat.set(1,1);
   world.add(new THREE.Mesh(ribbon([-6,6],TRACK-0.75,TRACK+0.75,1.5,(x,d)=>Hf(d)+0.02,(x,d)=>[(x+6)/12,(d-TRACK+0.75)/1.5]),new THREE.MeshBasicMaterial({map:checker})));
   const archMat=new THREE.MeshLambertMaterial({color:0xdfe3ef}),hF=Hf(TRACK);
-  [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(0.45,6.4,0.45),archMat);p.position.copy(W(s*6.7,TRACK,hF+3.2));p.rotation.y=heading(TRACK);world.add(p);});
+  [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(0.45,6.4,0.45),archMat);p.position.copy(W(s*6.7,TRACK,hF+3.2));p.rotation.y=heading(TRACK);p.userData.standin=1;world.add(p);});
   const banner=new THREE.Mesh(new THREE.BoxGeometry(13.9,1.5,0.3),[archMat,archMat,archMat,archMat,new THREE.MeshBasicMaterial({map:textTex('FINISH',512,64,{bg:'#c4472f',font:'46px Bungee, Impact, sans-serif'})}),archMat]);
   banner.position.copy(W(0,TRACK,hF+6.2));banner.rotation.y=heading(TRACK);world.add(banner);
   // distance boards
@@ -2902,6 +2918,171 @@ function animateStreet(dt,focusD){
   street.bodies.instanceMatrix.needsUpdate=true;street.heads.instanceMatrix.needsUpdate=true;
 }
 
+/* ---------- Tulip Dykes: the world comes from models/tracks/tulips.glb (made by tools/3d/track/build_tulips.mjs).
+   The model holds straight segments (x across, -z along, y above the road); they are laid out to fit the lap length,
+   bent along the centreline here and merged into ~100 m chunks. Until it has loaded (or if it fails) the ordinary
+   procedural ground, road and walls stand in. ---------- */
+const TULIP_SEG={start:350,fields_a:100,fields_b:100,fields_c:100,fields_s:50,cross:100,village:150,dyke:300,canal:200,finish:100,end:100};
+const _tlay={T:-1,list:null,bumps:null};
+function tulipLayout(T){
+  if(_tlay.T===T)return _tlay;
+  const list=[],occ=[],put=(kind,a)=>{list.push({kind,a});occ.push([a,a+TULIP_SEG[kind]]);};
+  put('start',-300);put('finish',T-50);
+  // the set pieces sit at fixed fractions of the lap (the dyke is the wow moment at ~60 %); one that does not fit is left out
+  for(const [k,f] of [['dyke',0.6],['cross',0.22],['canal',0.8],['village',0.4]]){const L=TULIP_SEG[k],a=Math.round((f*T-L/2)/50)*50;if(a>=50&&a+L<=T-50&&!occ.some(([p,q])=>a<q&&a+L>p))put(k,a);}
+  const fill=['fields_a','fields_b','fields_c'];let fi=0;occ.sort((p,q)=>p[0]-q[0]);const gaps=[];
+  for(let i=0;i<occ.length-1;i++)if(occ[i+1][0]>occ[i][1])gaps.push([occ[i][1],occ[i+1][0]]);
+  for(const [g0,g1] of gaps){let a=g0;while(g1-a>=100){put(fill[fi++%3],a);a+=100;}if(g1-a>=50){put('fields_s',a);a+=50;}}
+  let a=T+50;for(let i=0;i<3;i++){put(fill[fi++%3],a);a+=100;}put('end',a);
+  list.sort((p,q)=>p.a-q.a);
+  const bumps=[];for(const p of list){if(p.kind==='dyke')bumps.push([p.a+150,140,3.0]);else if(p.kind==='cross')bumps.push([p.a+50,45,0.9]);}
+  _tlay.T=T;_tlay.list=list;_tlay.bumps=bumps;return _tlay;
+}
+// the road climbs onto the dyke (3 m, grade < 3.5 %) and over the canal bridge (0.9 m)
+function tulipBumps(d){let h=0;for(const [c,w,a] of tulipLayout(TRACK).bumps){const u=(d-c)/w;if(u>-1&&u<1)h+=a*0.5*(1+Math.cos(Math.PI*u));}return h;}
+// how much of the road's height the land beside it follows: all of it next to the road, none from 20 m out
+function tulipR(ax){return ax<=9.5?1:ax>=14.5?0:1-smooth01((ax-9.5)/5);}
+function tulipArches(T,lay){ // flower arches every ~170 m, kept off the bridges and the finish
+  const br=lay.list.filter(p=>p.kind==='cross').map(p=>p.a+50).concat([T]),out=[];
+  for(let d=80;d<T+260;d+=170){let dd=d;for(let k=0;k<6&&br.some(b=>Math.abs(dd-b)<30);k++)dd+=12;if(Math.abs(dd-T)>=40&&!br.some(b=>Math.abs(dd-b)<30))out.push(dd);}
+  return out;
+}
+const TRACK3D={tulips:{url:'models/tracks/tulips.glb?v=1'}};
+function loadTrack3D(id,cb){
+  const E=TRACK3D[id];if(!E)return;if(E.data){cb(E.data);return;}
+  if(E.fail||typeof THREE.GLTFLoader!=='function')return;
+  (E.cbs||(E.cbs=[])).push(cb);if(E.busy)return;E.busy=true;
+  new THREE.GLTFLoader().load(E.url,g=>{E.busy=false;try{E.data=prepTrack3D(g.scene);}catch(err){console.warn('track model',err);E.fail=true;E.cbs=[];return;}const l=E.cbs;E.cbs=[];l.forEach(f=>f(E.data));},
+    undefined,err=>{E.busy=false;E.fail=true;E.cbs=[];console.warn('track model failed to load',err);});
+}
+function prepTrack3D(root){
+  const mats={},conv=m=>{
+    if(mats[m.name])return mats[m.name];
+    const map=m.map||null;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=m.name==='road'?Math.min(2,MAXANISO):1;map.__shared=true;map.needsUpdate=true;}
+    const unlit=m.name==='water'||m.name==='sky'||m.name==='horizon';
+    const o=unlit?new THREE.MeshBasicMaterial({map}):new THREE.MeshLambertMaterial({map,vertexColors:m.name!=='road'});
+    if(m.name==='road'){o.polygonOffset=true;o.polygonOffsetFactor=1;o.polygonOffsetUnits=1;}
+    if(m.name==='horizon'){o.alphaTest=0.5;o.fog=false;}
+    if(m.name==='sky'){o.fog=false;o.depthWrite=false;}
+    o.name=m.name;o.userData.shared=true;return mats[m.name]=o;};
+  const deint=g=>{for(const k in g.attributes){const a=g.attributes[k];if(!a.isInterleavedBufferAttribute)continue;const n=a.count,z=a.itemSize,st=a.data.stride,src=a.data.array,arr=new src.constructor(n*z);
+    for(let i=0;i<n;i++)for(let j=0;j<z;j++)arr[i*z+j]=src[i*st+a.offset+j];g.setAttribute(k,new THREE.BufferAttribute(arr,z,a.normalized));}};
+  root.traverse(o=>{if(o.isMesh){o.material=conv(o.material);deint(o.geometry);o.geometry.userData.shared=true;}});
+  const D={segs:{},lib:{},mats,env:{}},qy=q=>2*Math.atan2(q.y,q.w);
+  const segRoot=root.getObjectByName('SEGMENTS'),libRoot=root.getObjectByName('LIB'),envRoot=root.getObjectByName('ENV');
+  segRoot.children.forEach(sn=>{
+    const seg={len:sn.userData.len,chunks:[],roads:[],inst:[]};
+    sn.children.forEach(c=>{
+      if(/^ch_/.test(c.name)){const ch={s0:c.userData.s0,s1:c.userData.s1,near:null,farL:null,farR:null,water:null};
+        c.traverse(m=>{if(!m.isMesh)return;const g=m.geometry;if(m.material.name==='water'){ch.water=g;return;}g.computeBoundingBox();ch[g.boundingBox.max.x<-40?'farL':g.boundingBox.min.x>40?'farR':'near']=g;});seg.chunks.push(ch);}
+      else if(/^rd_/.test(c.name)&&c.isMesh)seg.roads.push({s0:c.userData.s0,geo:c.geometry});
+      else if(c.isMesh&&c.userData.p)seg.inst.push({p:c.userData.p,geo:c.geometry,x:c.position.x,y:c.position.y,s:-c.position.z,ry:qy(c.quaternion),sc:c.scale.x,flex:!!c.userData.flex,spin:!!c.userData.spin});
+    });
+    D.segs[sn.name.replace(/^seg_/,'').replace(/_\d+$/,'')]=seg;
+  });
+  libRoot.children.forEach(c=>{if(c.isMesh)D.lib[c.name.replace(/^lib_/,'')]=c.geometry;});
+  envRoot.children.forEach(c=>{if(c.isMesh)D.env[c.name.replace(/_\d+$/,'')]={geo:c.geometry,mat:c.material};});
+  return D;
+}
+// Bend straight-track geometry into the world. o: x,y,s,ry,sc = the piece's placement in its segment;
+// rigid: keep its shape and turn it with the road at (x,s); abs: ignore the road's height (water).
+function tulipBend(src,a,o,P,N,C,off){
+  const sp=src.attributes.position.array,sn=src.attributes.normal?src.attributes.normal.array:null,n=src.attributes.position.count;
+  const cr=Math.cos(o.ry||0),sr=Math.sin(o.ry||0),sc=o.sc||1,ox=o.x||0,oy=o.y||0,os=o.s||0;
+  let c=1,s=0,bx=0,bz=0,hb=0;
+  if(o.rigid){const d=a+os;cl(d);c=Math.cos(_w.t);s=Math.sin(_w.t);bx=_w.x+c*ox;bz=_w.z-s*ox;hb=Hf(d)*tulipR(Math.abs(ox))+oy;}
+  for(let i=0;i<n;i++){
+    const lx=sp[i*3]*sc,ly=sp[i*3+1]*sc,lz=sp[i*3+2]*sc,rx=lx*cr+lz*sr,rz=-lx*sr+lz*cr,j=(off+i)*3;
+    if(o.rigid){const ds=-rz;P[j]=bx+c*rx-s*ds;P[j+1]=hb+ly;P[j+2]=bz-s*rx-c*ds;}
+    else{const x=ox+rx,d=a+os-rz;cl(d);c=Math.cos(_w.t);s=Math.sin(_w.t);P[j]=_w.x+c*x;P[j+1]=(o.abs?0:Hf(d)*tulipR(Math.abs(x)))+oy+ly;P[j+2]=_w.z-s*x;}
+    if(sn&&N){const nx=sn[i*3],nz=sn[i*3+2],qx=nx*cr+nz*sr,qz=-nx*sr+nz*cr;N[j]=qx*c+qz*s;N[j+1]=sn[i*3+1];N[j+2]=-qx*s+qz*c;}
+    if(C){const ca=src.attributes.color,arr=ca.array,k=ca.itemSize,f=ca.normalized?(arr instanceof Uint8Array?1/255:arr instanceof Uint16Array?1/65535:1):1;C[j]=arr[i*k]*f;C[j+1]=arr[i*k+1]*f;C[j+2]=arr[i*k+2]*f;}
+  }
+}
+function tulipGeo(src,a,o,dv){ // one bent copy that keeps the source's index, colours and uvs
+  const n=src.attributes.position.count,P=new Float32Array(n*3),N=src.attributes.normal?new Float32Array(n*3):null;
+  tulipBend(src,a,o,P,N,null,0);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+  if(src.index)g.setIndex(src.index);
+  if(src.attributes.color)g.setAttribute('color',src.attributes.color);
+  if(src.attributes.uv){if(dv){const u=src.attributes.uv.array.slice();for(let i=1;i<u.length;i+=2)u[i]+=dv;g.setAttribute('uv',new THREE.BufferAttribute(u,2));}else g.setAttribute('uv',src.attributes.uv);}
+  if(N)g.setAttribute('normal',new THREE.BufferAttribute(N,3));else g.computeVertexNormals();
+  g.computeBoundingSphere();return g;
+}
+// One mesh per chunk part: the bent terrain plus the props standing on it (props sample a flat corner of the detail map).
+function tulipPart(src,items,a){
+  const tn=src?src.attributes.position.count:0;let pn=0;items.forEach(it=>pn+=it.geo.attributes.position.count);if(!tn&&!pn)return null;
+  const n=tn+pn,P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3),U=new Float32Array(n*2);
+  if(src){tulipBend(src,a,{},P,null,C,0);U.set(src.attributes.uv.array.subarray(0,tn*2),0);
+    const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(P.subarray(0,tn*3),3));tg.setIndex(src.index);tg.computeVertexNormals();N.set(tg.attributes.normal.array,0);}
+  let off=tn;const k=1/0.88;
+  items.forEach(it=>{const c=it.geo.attributes.position.count;tulipBend(it.geo,a,it,P,N,C,off);for(let i=off*3;i<(off+c)*3;i++)C[i]*=k;for(let i=off;i<off+c;i++){U[i*2]=0.0078;U[i*2+1]=0.0078;}off+=c;});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));
+  if(src){const si=src.index.array,ix=new (n>65535?Uint32Array:Uint16Array)(si.length+pn);ix.set(si,0);for(let i=0;i<pn;i++)ix[si.length+i]=tn+i;g.setIndex(new THREE.BufferAttribute(ix,1));}
+  g.computeBoundingSphere();return g;
+}
+// Join bent geometries that share one attribute layout (and material) into one mesh.
+function tulipJoin(list){
+  list=list.filter(Boolean);if(list.length<2)return list[0]||null;
+  const keys=Object.keys(list[0].attributes),out=new THREE.BufferGeometry();let n=0,ni=0;
+  list.forEach(g=>{n+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count;});
+  keys.forEach(k=>{const z=list[0].attributes[k].itemSize,arr=new Float32Array(n*z);let o=0;
+    list.forEach(g=>{const at=g.attributes[k],src=at.array,f=at.normalized?(src instanceof Uint8Array?1/255:src instanceof Uint16Array?1/65535:1):1,c=at.count*z;
+      if(f===1&&src instanceof Float32Array)arr.set(src.subarray(0,c),o);else for(let i=0;i<c;i++)arr[o+i]=src[i]*f;o+=c;});
+    out.setAttribute(k,new THREE.BufferAttribute(arr,z));});
+  const ix=new (n>65535?Uint32Array:Uint16Array)(ni);let o=0,base=0;
+  list.forEach(g=>{const c=g.attributes.position.count;if(g.index){const s=g.index.array;for(let i=0;i<g.index.count;i++)ix[o+i]=s[i]+base;o+=g.index.count;}else{for(let i=0;i<c;i++)ix[o+i]=base+i;o+=c;}base+=c;});
+  out.setIndex(new THREE.BufferAttribute(ix,1));out.computeBoundingSphere();return out;
+}
+let tulipFx=null;
+function applyTulips3D(D){
+  for(let i=world.children.length-1;i>=0;i--){const o=world.children[i];if(o.userData.standin){world.remove(o);disposeTree(o);}}
+  const T=TRACK,lay=tulipLayout(T),M=D.mats,arches=tulipArches(T,lay).map(d=>({d,used:false})),sails=[];
+  const add=(g,m)=>{if(g)world.add(new THREE.Mesh(g,m));};
+  // Road and water are cheap to draw but many: they are gathered over about 200 m of track (across segment
+  // borders) and drawn as one mesh each. Terrain keeps one mesh per 100 m chunk and side so it culls well.
+  const acc={road:[],water:[],d0:null},spins=[];
+  const flush=()=>{add(tulipJoin(acc.road),M.road);add(tulipJoin(acc.water),M.water);acc.road=[];acc.water=[];acc.d0=null;};
+  for(const pl of lay.list){
+    const seg=D.segs[pl.kind];if(!seg)continue;const a=pl.a;
+    seg.chunks.forEach((ch,ci)=>{
+      const last=ci===seg.chunks.length-1,inChunk=s=>s>=ch.s0&&(s<ch.s1||(last&&s<=ch.s1));
+      const parts={near:[],farL:[],farR:[]},part=x=>x< -44?'farL':x>44?'farR':'near';
+      if(acc.d0==null)acc.d0=a+ch.s0;
+      seg.inst.forEach(it=>{if(!inChunk(it.s))return;if(it.spin)spins.push({d:a+it.s,x:it.x,y:it.y,ry:it.ry});else parts[part(it.x)].push(Object.assign({rigid:!it.flex},it));});
+      arches.forEach(ar=>{if(!ar.used&&D.lib.arch&&ar.d>=a+ch.s0&&(ar.d<a+ch.s1||last&&ar.d<=a+ch.s1)){ar.used=true;parts.near.push({geo:D.lib.arch,x:0,y:0,s:ar.d-a,ry:0,sc:1,rigid:true});}});
+      for(const k in parts)add(tulipPart(ch[k],parts[k],a),M.terrain);
+      if(ch.water)acc.water.push(tulipGeo(ch.water,a,{abs:true},a/12));
+      seg.roads.filter(r=>r.s0===ch.s0).forEach(r=>acc.road.push(tulipGeo(r.geo,a,{s:r.s0},(a+r.s0)/8)));
+      if(a+ch.s1-acc.d0>=195)flush();
+    });
+  }
+  flush();
+  if(spins.length&&D.lib.sails){ // all windmill sails of the lap turn in one instanced mesh (a few thousand triangles: not culled)
+    const src=D.lib.sails,g=new THREE.BufferGeometry();for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);g.userData.shared=true;
+    const im=new THREE.InstancedMesh(g,M.props,spins.length);im.frustumCulled=false;
+    spins.forEach((q,i)=>{cl(q.d);const t=_w.t;q.base=new THREE.Matrix4().compose(W(q.x,q.d,Hf(q.d)*tulipR(Math.abs(q.x))+q.y),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,t+q.ry,0)),new THREE.Vector3(1,1,1));q.ph=(i*1.3+q.d*0.07)%TAU;});
+    world.add(im);sails.push({im,spins});}
+  // sky dome, far horizon and far ground follow the camera
+  const env=(k,sx,sy,y,ro)=>{const e=D.env[k];if(!e)return null;const m=new THREE.Mesh(e.geo,e.mat);m.scale.set(sx,sy,sx);m.frustumCulled=false;m.renderOrder=ro;
+    m.onBeforeRender=()=>{m.position.set(camera.position.x,y==null?camera.position.y:y,camera.position.z);m.updateMatrixWorld();};world.add(m);return m;};
+  env('far_ground',450,1,-1.3,1);env('horizon_ring',330,1,-1.3,1);
+  if(env('sky_dome',375,375,null,2)){ // the dome (inside camFar 390) covers the whole view, so the flat sky picture behind it is not needed
+    const host=[plaza,locker].find(h=>h&&h.active&&h.saved),bg=new THREE.Color(TH.fog),cur=host?host.saved.bg:scene.background;
+    if(cur&&cur.dispose)cur.dispose();if(host)host.saved.bg=bg;else scene.background=bg;}
+  tulipFx={sails,t:0,water:M.water};animateTulips(0);
+}
+function buildTulips(){
+  const w=world,T=TRACK,th=TH;
+  loadTrack3D('tulips',D=>{if(world!==w||TH!==th||TRACK!==T)return;applyTulips3D(D);});
+}
+const _tq=new THREE.Matrix4(),_tz=new THREE.Matrix4();
+function animateTulips(dt){
+  if(!tulipFx)return;const F=tulipFx;F.t+=dt;
+  if(F.water&&F.water.map){F.water.map.offset.x=(F.t*0.012)%1;F.water.map.offset.y=(F.t*0.005)%1;}
+  F.sails.forEach(S=>{S.spins.forEach((q,i)=>{_tz.makeRotationZ(q.ph+F.t*0.85);_tq.multiplyMatrices(q.base,_tz);S.im.setMatrixAt(i,_tq);});S.im.instanceMatrix.needsUpdate=true;});
+}
+
 function palmGeo(){
   const parts=[];let px=0,py=0;for(let i=0;i<6;i++){parts.push({g:new THREE.CylinderGeometry(0.2-i*0.015,0.24-i*0.015,1.2,7),m:mtx(px,py+0.6,0,0,0,-0.08*i),c:0x8a6a44});px+=Math.sin(0.08*i)*1.2*0.9;py+=1.15;}
   for(let i=0;i<8;i++){const a=i*TAU/8;parts.push({g:new THREE.BoxGeometry(2.4,0.06,0.5),m:mtx(px+Math.cos(a)*1.1,py-0.1,Math.sin(a)*1.1,0,-a,-0.35),c:i%2?0x2f8a3a:0x3fa24a});}
@@ -3009,6 +3190,7 @@ function buildScenery(th,D0,D1){
   buildLandmarks(th,D0,D1,vc,gy);
   if(th.id==='streets')buildStreets(D0,D1);
   if(th.id==='haiti')buildHaiti(D0,D1,vc,gy);
+  if(th.id==='tulips')buildTulips();
   if(th.id==='stadium'){
     const crowdTex=canvasTex(256,64,(c,w,h)=>{R(c,0,0,w,h,'#262b52');const cols=['#f2b631','#e0654a','#eef1f8','#5fd08a','#8fd8ff','#c4472f','#9a7be0','#ffffff','#3a4aa0','#00209f','#d21034'];for(let i=0;i<380;i++){c.fillStyle=pick(cols);c.beginPath();c.arc(Math.random()*w,Math.random()*h,2.4,0,TAU);c.fill();}});
     const LEN=D1-D0,MID=-(D0+D1)/2;
@@ -3079,6 +3261,13 @@ function buildTemplates(th){
       [-1.0,0,1.0].forEach((x,i)=>{const b=new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.34,0.5,12,1,true),bm);b.position.set(x,0.25,0);g.add(b);const bt=new THREE.Mesh(new THREE.CircleGeometry(0.34,12),bm);bt.rotation.x=-Math.PI/2;bt.position.set(x,0.02,0);g.add(bt);
         for(let k=0;k<6;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(rand(0.12,0.16),8,6),fr[(i+k)%4]);const a=k*TAU/6;f.position.set(x+Math.cos(a)*0.22,0.52+(k%2)*0.06,Math.sin(a)*0.18);g.add(f);}const top=new THREE.Mesh(new THREE.SphereGeometry(0.15,8,6),fr[(i+2)%4]);top.position.set(x,0.66,0);g.add(top);});
       const plank=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.08,0.3),new THREE.MeshLambertMaterial({color:0x7a5230}));plank.position.y=0.04;g.add(plank);return g;},
+    tulipcrates:()=>{const P=[],Y=0xffe14d,K=0x23242c,fl=[0xe8467c,0xd8283a,0xf07a2a,0xf4f0e8];
+      [-0.95,0,0.95].forEach((x,i)=>{P.push({g:new THREE.BoxGeometry(0.88,0.4,0.62),m:mtx(x,0.2,0),c:0xa8743f},{g:new THREE.BoxGeometry(0.92,0.05,0.66),m:mtx(x,0.4,0),c:0x6a4526});
+        for(let k=0;k<6;k++)P.push({g:new THREE.BoxGeometry(0.16,0.17,0.16),m:mtx(x-0.26+(k%3)*0.26,0.5,k<3?-0.12:0.12),c:fl[(i+k)%4]});});
+      P.push({g:new THREE.BoxGeometry(2.8,0.2,0.74),m:mtx(0,0.68,0),c:K}); // striped bar: a dark core with yellow blocks showing on both faces
+      for(let k=0;k<5;k++)P.push({g:new THREE.BoxGeometry(0.28,0.2,0.76),m:mtx(-1.26+k*0.56,0.68,0),c:Y});
+      [-1.44,1.44].forEach(x=>P.push({g:new THREE.BoxGeometry(0.1,0.8,0.8),m:mtx(x,0.4,0),c:K}));
+      const g=new THREE.Group();g.add(new THREE.Mesh(mergeGeos(P),new THREE.MeshLambertMaterial({vertexColors:true})));return g;},
     driftwood:()=>{const g=new THREE.Group();const m=new THREE.MeshLambertMaterial({color:0x9a8a74});const l=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.36,2.9,9),m);l.rotation.z=Math.PI/2;l.position.y=0.36;g.add(l);const br=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,0.8,6),m);br.position.set(0.5,0.72,0);br.rotation.z=-0.6;g.add(br);return g;},
   };
   const B={
@@ -3089,6 +3278,11 @@ function buildTemplates(th){
     vines:()=>{const g=new THREE.Group();const wood=new THREE.MeshLambertMaterial({color:0x5a3a1e});posts(g,2.4,wood,0.24);const b=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,3.1,8),wood);b.rotation.z=Math.PI/2;b.position.y=2.1;g.add(b);const leaf=new THREE.MeshLambertMaterial({color:0x3f8f3a,side:THREE.DoubleSide});for(let i=0;i<9;i++){const v=new THREE.Mesh(new THREE.PlaneGeometry(0.2,rand(0.35,0.55)),leaf);v.position.set(-1.2+i*0.3,1.72,0);g.add(v);}return g;},
     gate:()=>{const g=new THREE.Group();const red=new THREE.MeshLambertMaterial({color:0xb8282a});posts(g,2.4,red,0.22);const top=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.26,0.4),new THREE.MeshLambertMaterial({color:0x2a2a30}));top.position.y=2.25;g.add(top);const b=new THREE.Mesh(new THREE.BoxGeometry(2.84,0.42,0.18),red);b.position.y=1.85;g.add(b);const lm=new THREE.MeshBasicMaterial({color:0xffc84a});[-0.9,0.9].forEach(x=>{const l=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),lm);l.scale.y=1.3;l.position.set(x,1.5,0);g.add(l);});return g;},
     flagbanner:()=>{const g=new THREE.Group();posts(g,2.3,new THREE.MeshLambertMaterial({color:0x2a2f3a}),0.14);const t=canvasTex(256,56,(c,w,h)=>{R(c,0,0,w,h/2,'#00209f');R(c,0,h/2,w,h/2,'#d21034');R(c,w/2-30,6,60,h-12,'#ffffff');c.fillStyle='#2f7a3a';c.beginPath();c.moveTo(w/2,12);c.lineTo(w/2-10,30);c.lineTo(w/2+10,30);c.fill();R(c,w/2-2,26,4,14,'#6b4323');R(c,w/2-16,40,32,5,'#2f7a3a');c.font='28px Bungee, Impact, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText('AYITI',w*0.22,h/2+1);c.fillText('AYITI',w*0.78,h/2+1);});board(g,t);return g;},
+    canalbeam:()=>{const P=[],Y=0xffe14d,K=0x2a2f3a;
+      [-1.35,1.35].forEach(x=>P.push({g:new THREE.BoxGeometry(0.2,2.3,0.2),m:mtx(x,1.15,0),c:K}));
+      P.push({g:new THREE.BoxGeometry(3.0,0.62,0.24),m:mtx(0,1.84,0),c:0x1e2a44},{g:new THREE.BoxGeometry(3.04,0.08,0.28),m:mtx(0,2.19,0),c:Y},{g:new THREE.BoxGeometry(3.04,0.06,0.28),m:mtx(0,1.5,0),c:Y});
+      for(let i=0;i<5;i++){const x=-1.12+i*0.56;[-0.13,0.13].forEach(z=>P.push({g:new THREE.BoxGeometry(0.27,0.08,0.02),m:mtx(x-0.09,1.86,z,0,0,-0.75),c:Y},{g:new THREE.BoxGeometry(0.27,0.08,0.02),m:mtx(x+0.09,1.86,z,0,0,0.75),c:Y}));}
+      const g=new THREE.Group();g.add(new THREE.Mesh(mergeGeos(P),new THREE.MeshLambertMaterial({vertexColors:true})));return g;},
     bunting:()=>{const g=new THREE.Group();posts(g,2.3,new THREE.MeshLambertMaterial({color:0x7a5230}),0.16);const t=canvasTex(256,56,(c,w,h)=>{R(c,0,0,w,h,'#f6ead0');const cols=['#00209f','#d21034','#f2b631','#2f9a57','#e05a9a','#3fb5e0'];for(let i=0;i<16;i++)P(c,[[i*16,4],[i*16+16,4],[i*16+8,h-4]],cols[i%cols.length]);});board(g,t);return g;},
   };
   const W={
@@ -3104,6 +3298,12 @@ function buildTemplates(th){
       const side=canvasTex(64,64,(c,w,h)=>{R(c,0,0,w,h,'#2f9a57');const st=['#d21034','#00209f','#f2c21a','#ff7a1a'];for(let i=0;i<4;i++)R(c,0,36+i*6,w,4,st[i]);R(c,6,8,w-12,22,'#1f2a3a');});
       const sm=new THREE.MeshLambertMaterial({map:side}),fm=new THREE.MeshLambertMaterial({map:t});const b=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.3,0.9),[sm,sm,sm,sm,fm,fm]);b.position.y=1.15;g.add(b);
       const rack=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.12,0.8),new THREE.MeshLambertMaterial({color:0x3a3a40}));rack.position.y=2.36;g.add(rack);const bag=new THREE.MeshLambertMaterial({color:0x8a5a32});[-0.8,0.1,0.85].forEach(x=>{const k=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.35,0.5),bag);k.position.set(x,2.6,0);g.add(k);});return g;},
+    flowercart:()=>{const P=[],Wt=0xf2efe8,K=0x24262c,fl=[0xe8467c,0xd8283a,0xffb21a,0xf4f0e8,0x9a3aa8];
+      P.push({g:new THREE.BoxGeometry(2.8,1.3,0.9),m:mtx(0,1.0,0),c:0x0f9a94},{g:new THREE.BoxGeometry(2.9,0.1,1.0),m:mtx(0,1.7,0),c:0xc9c5bd});
+      for(let i=0;i<7;i++)P.push({g:new THREE.BoxGeometry(0.16,1.3,0.94),m:mtx(-1.2+i*0.4,1.0,0),c:Wt}); // white stripes through the body: both faces
+      [-1.0,1.0].forEach(x=>[-0.47,0.47].forEach(z=>P.push({g:new THREE.CylinderGeometry(0.34,0.34,0.08,8),m:mtx(x,0.34,z,Math.PI/2,0,0),c:K})));
+      for(let i=0;i<5;i++){const x=-1.12+i*0.56;P.push({g:new THREE.CylinderGeometry(0.22,0.17,0.3,6),m:mtx(x,1.9,0),c:0x2f6a48});for(let k=0;k<3;k++)P.push({g:new THREE.BoxGeometry(0.17,0.2,0.17),m:mtx(x+(k-1)*0.1,2.13+(k===1?0.08:0),k===1?0:(k?0.07:-0.07)),c:fl[(i+k)%5]});}
+      const g=new THREE.Group();g.add(new THREE.Mesh(mergeGeos(P),new THREE.MeshLambertMaterial({vertexColors:true})));return g;},
     crates:()=>{const g=new THREE.Group();const t=canvasTex(64,64,(c,w,h)=>{R(c,0,0,w,h,'#b07a45');c.strokeStyle='#6b4323';c.lineWidth=5;c.strokeRect(3,3,w-6,h-6);c.beginPath();c.moveTo(3,3);c.lineTo(w-3,h-3);c.moveTo(w-3,3);c.lineTo(3,h-3);c.stroke();});const m=new THREE.MeshLambertMaterial({map:t});[[-0.7,0.6,1.2],[0.7,0.6,1.2],[0,1.75,1.1]].forEach(([x,y,s])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(s*1.15,s,0.8),m);b.position.set(x,y,0);g.add(b);});return g;},
   };
   return {hurdle:H[th.hurdle](),bar:B[th.bar](),wall:W[th.wall]()};
@@ -3838,12 +4038,13 @@ const mineGeo=sharedGeo('mine',()=>new THREE.CylinderGeometry(0.34,0.4,0.14,16))
 const mineCapGeo=sharedGeo('minecap',()=>new THREE.CylinderGeometry(0.12,0.14,0.08,10)),mineLightGeo=sharedGeo('minelight',()=>new THREE.SphereGeometry(0.07,8,6));
 function makeMineMesh(){const g=new THREE.Group();const base=new THREE.Mesh(mineGeo,mineMat);base.position.y=0.07;g.add(base);const cap=new THREE.Mesh(mineCapGeo,mineMat);cap.position.y=0.18;g.add(cap);
   const lm=new THREE.MeshBasicMaterial({color:0xff2a1a});const l=new THREE.Mesh(mineLightGeo,lm);l.position.y=0.25;g.add(l);g.userData.light=lm;g.userData.dispose=()=>lm.dispose();return g;}
-const TRAP_BY_THEME={stadium:'mine',streets:'oil',city:'manhole',canyon:'snake',glacier:'crack',coast:'crab',giza:'scorpion',sahara:'quicksand',grandcanyon:'cactus',amazon:'vine',greatwall:'firecracker',paris:'pothole',outback:'dustdevil',antarctica:'snowdrift'};
+const TRAP_BY_THEME={stadium:'mine',streets:'oil',city:'manhole',canyon:'snake',glacier:'crack',coast:'crab',giza:'scorpion',sahara:'quicksand',grandcanyon:'cactus',amazon:'vine',greatwall:'firecracker',paris:'pothole',outback:'dustdevil',antarctica:'snowdrift',tulips:'bees'};
 const TRAP_KINDS={mine:{ic:'💥',name:'land mine',fx:'knock',col:0x3b4030},oil:{ic:'🛢️',name:'oil slick',fx:'slip',col:0x101010},manhole:{ic:'🕳️',name:'open manhole',fx:'trip',col:0x1c1c22},
   snake:{ic:'🐍',name:'rattlesnake',fx:'trip',col:0x8a6a32},crack:{ic:'🧊',name:'ice crack',fx:'slip',col:0xbfe8ff},crab:{ic:'🦀',name:'crab',fx:'trip',col:0xe07040},
   scorpion:{ic:'🦂',name:'scorpion',fx:'trip',col:0x8a6a2a},quicksand:{ic:'⏳',name:'quicksand',fx:'slow',col:0xc8a060},cactus:{ic:'🌵',name:'cactus',fx:'trip',col:0x3f7a3a},
   vine:{ic:'🌿',name:'vine snare',fx:'trip',col:0x2e6b2e},firecracker:{ic:'🧨',name:'firecracker',fx:'knock',col:0xb02020},pothole:{ic:'🚧',name:'pothole',fx:'trip',col:0x3a3a3a},
-  dustdevil:{ic:'🌪️',name:'dust devil',fx:'knock',col:0xb08050},snowdrift:{ic:'❄️',name:'snow drift',fx:'slow',col:0xeaf4ff}};
+  dustdevil:{ic:'🌪️',name:'dust devil',fx:'knock',col:0xb08050},snowdrift:{ic:'❄️',name:'snow drift',fx:'slow',col:0xeaf4ff},
+  bees:{ic:'🐝',name:'bee swarm',fx:'trip',col:0xf2c21a}};
 const trapGeo=sharedGeo('trapdisc',()=>new THREE.CircleGeometry(0.85,20)),trapTex={},trapMats={};
 function trapMesh(kind){const K=TRAP_KINDS[kind];if(kind==='mine')return makeMineMesh();const g=new THREE.Group();
   const dm=trapMats[kind]||(trapMats[kind]=new THREE.MeshBasicMaterial({color:K.col,transparent:true,opacity:0.8,depthWrite:false}));const disc=new THREE.Mesh(trapGeo,dm);disc.rotation.x=-Math.PI/2;disc.position.y=0.03;g.add(disc);
@@ -4523,7 +4724,7 @@ const MUS={menu:'menu-mizik-pou-jounen',final:'final-lap',results:'results-digni
 // One race song per track. Change a line here to swap a song.
 const TRACK_MUSIC={stadium:'race-to-the-finish',streets:'race-night-groove-a',city:'race-digital-riddim',canyon:'race-summer-whistle',glacier:'race-to-the-finish',
   coast:'race-puesta-de-sol',giza:'race-kob-kob-ko',sahara:'race-kob-kob-ko',grandcanyon:'race-summer-whistle',amazon:'race-atardecer-costero',
-  greatwall:'race-summer-whistle',paris:'race-night-groove-b',outback:'race-digital-riddim',antarctica:'race-night-groove-b'};
+  greatwall:'race-summer-whistle',paris:'race-night-groove-b',outback:'race-digital-riddim',antarctica:'race-night-groove-b',tulips:'race-summer-whistle'};
 const FINAL_STRETCH=520; // metres to go when the Final Lap music takes over
 let musicOn=store.get('flagdash-music')!=='0';
 const music={vol:0.5,chans:new Map(),cur:null,timers:[],paused:false,unlocked:false,want:null,
@@ -6084,7 +6285,7 @@ function renderGPBox(){
 /* ---------- results: each reward is a treasure chest; tap to open, or Claim all ---------- */
 const CHEST_IC=[[/xp|rank/i,'⭐'],[/daily|task/i,'✅'],[/leaderboard/i,'🏟️'],[/room|trophy|medal|monument/i,'🏆'],[/skin|unlock/i,'👕'],[/hit|stole/i,'💥'],[/grand prix/i,'📈'],[/best/i,'⏱️']];
 // header picture for the results: the track's colours plus a mascot for the place
-const TRACK_ART={stadium:'🏟️',streets:'🏁',city:'🏙️',canyon:'🏜️',glacier:'🏔️',coast:'🌴',giza:'🐪',sahara:'🐫',grandcanyon:'🦅',amazon:'🦜',greatwall:'🏯',paris:'🗼',outback:'🦘',antarctica:'🐧',haiti:'🇭🇹'};
+const TRACK_ART={stadium:'🏟️',streets:'🏁',city:'🏙️',canyon:'🏜️',glacier:'🏔️',coast:'🌴',giza:'🐪',sahara:'🐫',grandcanyon:'🦅',amazon:'🦜',greatwall:'🏯',paris:'🗼',outback:'🦘',antarctica:'🐧',haiti:'🇭🇹',tulips:'🌷'};
 function resArt(){const h=document.querySelector('#results .board-head');if(!h||!TH)return;h.style.setProperty('--sky1',TH.sky?TH.sky[1]:'#9fd3f5');h.style.setProperty('--sky2',TH.card?TH.card[1]:'#e8d8a8');h.dataset.art=TRACK_ART[TH.id]||'🏁';const ta=icoOf('trk',TH.id);h.classList.toggle('has-trk',!!ta);if(ta)h.style.setProperty('--trk-img',`url(${icoSrc(ta)})`);}
 const CHEST_KIND={'🪙':'gold','💎':'silver','⭐':'gold'};
 const CHEST_ICO=[[/xp|rank/i,'xp'],[/daily|task/i,'task'],[/leaderboard/i,'menu_boards'],[/grand prix/i,'gp_points'],[/best/i,'stopwatch'],[/hit|stole/i,'lo_shock'],[/room|trophy|medal|monument/i,'cup_gold']];
@@ -8282,7 +8483,7 @@ function tick(now){
     W(Math.sin(menuT*0.25)*3.5,d-9,Hf(d-9)+4.2+Math.sin(menuT*0.4)*0.6,camera.position);
     W(0,d+12,Hf(d+12)+1.4,lookAt);camera.lookAt(lookAt);camera.fov=62;camera.updateProjectionMatrix();
     for(const b of boxes)b.mesh.rotation.y+=dt*1.6;
-    animateStreet(dt,d);
+    animateStreet(dt,d);animateTulips(dt);
     updateWeather(dt,now);updateParticles(dt);
     if(sunDisc)sunDisc.position.set(camera.position.x-60,camera.position.y+22,camera.position.z-320);
     renderer.render(scene,camera);
@@ -8316,7 +8517,7 @@ function tick(now){
     resSigT-=dt;if(resSigT<=0){resSigT=0.5;const sig=resultRows().map(x=>x.r.id+(x.est?'e':'f')).join('|');if(sig!==NET.resultsSig)renderResults();}
     camAng=Math.min(Math.PI*0.92,camAng+dt*1.4);
   }
-  if(player&&state!=='paused'){if(state==='countdown'||state==='results')updateCrowdMood(dt);animateStadium(now);animateStreet(dt,player.d);followCam(dt);if(state!=='results')updateHUD();}
+  if(player&&state!=='paused'){if(state==='countdown'||state==='results')updateCrowdMood(dt);animateStadium(now);animateStreet(dt,player.d);animateTulips(dt);followCam(dt);if(state!=='results')updateHUD();}
   updateWeather(dt,now);if(state!=='paused')updateParticles(dt);
   if(sunDisc)sunDisc.position.set(camera.position.x-60,camera.position.y+22,camera.position.z-320);
   renderer.render(scene,camera);
