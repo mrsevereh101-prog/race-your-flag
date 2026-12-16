@@ -60,7 +60,7 @@ const USAGE = `Race Your Flag visual test harness
   node tools/test/shot.mjs home --hero <id> [--move <clip>] [--frames 0.2,0.8,1.5] [--rot <rad>] [--crop hero|preview]
   node tools/test/shot.mjs race --track <theme> --hero <id> --at 20,300,700 [--lane 1..4] [--bots 0..7] [--warm 0.8]
   node tools/test/shot.mjs fly  --track <theme> --at 0,150,300 [--view chase,side,top,wide] [--h 4.2] [--back 9] [--dist 25] [--left] [--no-course] [--no-fog]
-  node tools/test/shot.mjs hero --hero <id> --clip <name> [--frames 0,0.3,0.6] [--view front,side,back,34,face,hands] [--variant home|race] [--model file.glb] [--bg 808080]
+  node tools/test/shot.mjs hero --hero <id> --clip <name> [--frames 0,0.3,0.6] [--view front,side,back,34,face,face34,face34l,faceside,facehead,facehead34,hands] [--variant home|race] [--model file.glb] [--bg 808080]
   node tools/test/shot.mjs list            (heroes, tracks and clips the game knows, as JSON)
   node tools/test/shot.mjs eval --code "<js>"   (run an expression inside the game's own scope)
  every mode: --out <dir> --w 430 --h 900 --dpr 1 (--vw/--vh also work; in fly mode --h is the camera height)
@@ -260,7 +260,8 @@ function installHelpers() {
     return s;
   };
   H.homeStart = o => {
-    const r = pv.runner, R = r.m.rig; pv.autoT = 1e9; r.emote = null;
+    const r = pv.runner, R = r.m.rig; pv.autoT = 1e9; r.emote = null; H.moveRunner = r;
+    if (R) homeAttach(r);   // as pvHeroMove() does: a preview the game has just rebuilt gets its home moves first
     if (o.rot != null) { pv.drag = { x: -1e6, r: o.rot }; pv.rotY = o.rot; pv.base = o.rot; }
     else { pv.drag = null; pv.rotY = (pv.base == null ? 1.25 : pv.base) + Math.sin(C.now / 2600) * (pv.base == null ? 0.3 : 0.12); }
     if (!o.move) return { move: null, idle: R ? R.cur : 'procedural', listed: true };
@@ -269,6 +270,8 @@ function installHelpers() {
     r.emote = { id: o.move, t: Math.max(1.8, (R && R.acts[o.move] ? R.acts[o.move].getClip().duration : 1.8) + 0.25) };
     return { move: o.move, duration: R && R.acts[o.move] ? R.acts[o.move].getClip().duration : null, listed: !!(HOME[selChar] && HOME[selChar].moves.includes(o.move)) };
   };
+  // false once the game has rebuilt the preview (new runner, the move in progress is lost)
+  H.sameRunner = () => pv.runner === H.moveRunner;
   // where the hero is on screen (CSS pixels): the preview canvas, and a box around the hero's bones
   H.homeRects = () => {
     const c = pvCanvas.getBoundingClientRect(), m = pv.runner.m, v = V(0, 0, 0); m.root.updateMatrixWorld(true); pv.cam.updateMatrixWorld(true);
@@ -392,6 +395,14 @@ function installHelpers() {
   H.heroPose = (clip, t) => {
     const S = H.hs, r = S.r, m = r.m, R = m.rig, dt = 1 / 60;
     const modes = { '@run': ['run'], '@air': ['air'], '@leap': ['air', 'leap'], '@slide': ['slide'], '@set': ['set'], '@celebrate': ['celebrate'], '@stun': ['stun', 'trip'], '@knock': ['stun', 'knock'], '@slip': ['stun', 'slip'], '@idle': ['idle'] };
+    if (clip === '@bind') {
+      // the model's own bind pose (the pose it was skinned in, no clip at all): tells mesh/skinning faults from animation faults
+      if (!R) throw new Error('@bind needs a rigged hero (this one has no Mixamo rig)');
+      for (const k in R.acts) R.acts[k].stop();
+      R.holder.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+      m.root.rotation.y = 0; m.root.position.set(0, 0, 0); m.root.updateMatrixWorld(true); S.started = '@bind';
+      return { clip, t, cur: 'bind' };
+    }
     if (modes[clip] || !R) {
       // a pose the game makes in code (jump, slide, crouch at the start ...): play it from its start for t seconds
       const md = modes[clip] || ['idle'], key = clip + '|live';
@@ -474,10 +485,26 @@ function installHelpers() {
   // camera for a view. Whole-body views get one box for all the frames (so the framing does not jump);
   // close-ups follow the head or the hand.
   H.heroDir = (view, yaw, pts) => {
-    const d = { front: [0, 0.02, -1], back: [0, 0.02, 1], side: [1, 0.02, 0], right: [1, 0.02, 0], left: [-1, 0.02, 0], 34: [0.6, 0.14, -0.8], face: [0, 0.03, -1] }[view];
+    const d = { front: [0, 0.02, -1], back: [0, 0.02, 1], side: [1, 0.02, 0], right: [1, 0.02, 0], left: [-1, 0.02, 0], 34: [0.6, 0.14, -0.8], face: [0, 0.03, -1], face34: [0.6, 0.05, -0.8], face34l: [-0.6, 0.05, -0.8], faceside: [1, 0.03, 0] }[view];
     let v;
+    if (view === 'facehead' || view === 'facehead34') {
+      // camera fixed to the head: the same face picture in every pose (bind pose included), so a
+      // dent or bump the skinning makes when the head turns shows up as a difference between frames
+      const S = H.hs, R = S.r.m.rig, hb = R && R.bones.Head;
+      if (!hb) throw new Error(`view "${view}" needs a rigged hero with a Head bone`);
+      let mesh = null; R.holder.traverse(o => { if (o.isSkinnedMesh && !mesh) mesh = o; });
+      const qNow = hb.getWorldQuaternion(new THREE.Quaternion());
+      const keep = mesh.skeleton.bones.map(b => [b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+      mesh.skeleton.pose(); S.r.m.root.updateMatrixWorld(true);
+      const qBind = hb.getWorldQuaternion(new THREE.Quaternion());
+      mesh.skeleton.bones.forEach((b, i) => { b.position.copy(keep[i][0]); b.quaternion.copy(keep[i][1]); b.scale.copy(keep[i][2]); });
+      S.r.m.root.updateMatrixWorld(true);
+      const base = view === 'facehead' ? V(0, 0.03, -1) : V(0.6, 0.05, -0.8);
+      v = base.normalize().applyQuaternion(qBind.clone().invert()).applyQuaternion(qNow);
+      return v.normalize().applyAxisAngle(V(0, 1, 0), (yaw || 0) * Math.PI / 180);
+    }
     if (view === 'handL' || view === 'handR') { let cx = 0; pts.forEach(p => { cx += p.x; }); cx /= pts.length; const s = Math.abs(cx) > 0.02 ? Math.sign(cx) : (view === 'handR' ? 1 : -1); v = V(0.62 * s, 0.34, -0.7); }
-    else if (d) v = V(d[0], d[1], d[2]); else throw new Error(`unknown view "${view}" (front, side, left, back, 34, face, hands)`);
+    else if (d) v = V(d[0], d[1], d[2]); else throw new Error(`unknown view "${view}" (front, side, left, back, 34, face, face34, face34l, faceside, facehead, facehead34, hands)`);
     return v.normalize().applyAxisAngle(V(0, 1, 0), (yaw || 0) * Math.PI / 180);
   };
   H.heroFit = (view, yaw, pts, grow) => {
@@ -732,20 +759,31 @@ async function modeHome() {
   try { await page.evaluate(() => document.fonts.ready); } catch (e) { /* fine */ }
   // let the screen lay itself out and the idle settle, then start the move
   tickErrs(await h('step', Math.round(FPS * 0.6), 1000 / FPS));
-  const mv = await h('homeStart', { move, rot: A.rot === undefined ? null : num(A.rot, 0) });
+  // the game can rebuild the preview on its own while the move plays (a late file, a menu refresh): the
+  // move in progress is then lost and later frames would show the idle. Detected, and the move restarted (3 tries).
+  let mv;
+  for (let attempt = 1; ; attempt++) {
+    mv = await h('homeStart', { move, rot: A.rot === undefined ? null : num(A.rot, 0) });
+    const f0 = files.length, s0 = (stats.shots || []).length;
+    let t = 0, rebuilt = null;
+    for (const ft of frames) {
+      const n = Math.floor((ft - t) * FPS + 1e-9); if (n > 0) { tickErrs(await h('step', n, 1000 / FPS)); t += n / FPS; }
+      if (ft - t > 1e-6) { tickErrs(await h('step', 1, (ft - t) * 1000)); t = ft; }
+      if (ft === 0) tickErrs(await h('step', 1, 0));
+      if (move && !(await h('sameRunner'))) { rebuilt = ft; break; }
+      const tag = `home_${safe(hero)}_${safe(move || 'idle')}_t${fmtT(ft)}`;
+      const info = { t: ft, preview: await page.evaluate(() => window.__h.info(window.__ryf('pv.r'))) };
+      await shoot(tag + '_full.png', null, info);
+      const rc = await h('homeRects'), c = cropKind === 'preview' || !rc.hero ? rc.canvas : rc.hero;
+      await shoot(tag + '_crop.png', c, { t: ft, crop: cropKind });
+    }
+    if (rebuilt === null) break;
+    files.length = f0; if (stats.shots) stats.shots.length = s0;
+    if (attempt >= 3) { errors.push(`the game rebuilt the home preview during "${move}" ${attempt} times; the move could not be shot`); fatal = true; break; }
+    notes.push(`the game rebuilt the home preview while "${move}" played (before t=${fmtT(rebuilt)}); the move was started again`);
+  }
   if (move && !mv.listed) notes.push(`"${move}" is not in HOME.${hero}.moves (${(table.home[hero] || { moves: [] }).moves.join(',')}): players never see ${hero} do it on the home screen`);
   stats.home = { hero, key: st.key, model: st.model, hd: !!st.hd, move: mv.move, moveDuration: mv.duration, idle: table.home[hero] ? table.home[hero].idle : null };
-  let t = 0;
-  for (const ft of frames) {
-    const n = Math.floor((ft - t) * FPS + 1e-9); if (n > 0) { tickErrs(await h('step', n, 1000 / FPS)); t += n / FPS; }
-    if (ft - t > 1e-6) { tickErrs(await h('step', 1, (ft - t) * 1000)); t = ft; }
-    if (ft === 0) tickErrs(await h('step', 1, 0));
-    const tag = `home_${safe(hero)}_${safe(move || 'idle')}_t${fmtT(ft)}`;
-    const info = { t: ft, preview: await page.evaluate(() => window.__h.info(window.__ryf('pv.r'))) };
-    await shoot(tag + '_full.png', null, info);
-    const rc = await h('homeRects'), c = cropKind === 'preview' || !rc.hero ? rc.canvas : rc.hero;
-    await shoot(tag + '_crop.png', c, { t: ft, crop: cropKind });
-  }
   if (STATS) { stats.frame = await h('frameTime', 8); stats.renderer = { preview: await page.evaluate(() => window.__h.info(window.__ryf('pv.r'))), main: await h('info') }; }
 }
 
@@ -815,7 +853,7 @@ async function modeHero() {
   for (const v of views) { if (v === 'hands') shots.push('handL', 'handR'); else shots.push(v); }
   // one fixed frame per whole-body view, from the union of every asked frame
   const GROW = { body: [1.1, 1.08, 0.06], face: [1.12, 1.12, 0.02], hand: [1.35, 1.35, 0.03, 0.04] };   // [wider, taller, metres added, smallest half-size as a share of the hero's scale]
-  const kindOf = v => (v === 'face' ? 'face' : /^hand/.test(v) ? 'hand' : 'body');
+  const kindOf = v => (/^face/.test(v) ? 'face' : /^hand/.test(v) ? 'hand' : 'body');   // face34, face34l, faceside: the face close-up from other angles
   const fits = {};
   for (const v of shots.filter(s => kindOf(s) === 'body')) {
     let pts = [];
