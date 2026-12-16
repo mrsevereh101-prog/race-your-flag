@@ -3621,7 +3621,7 @@ function buildModel(flag,charId,opt){
 // pelvis/head heights, then shoulder, elbow, hand, hip, knee (x,y), torso half-width, arm thickness, where the legs part
 const HJ=(pel,head,sh,elb,hand,hip,knee,tw,aw,split)=>({pelvis:[0,pel],torso:[0,pel+0.05],head:[0,head],sh,elb,hand,hip,knee,tw,aw,split});
 const HERO3D={
- warrior:{url:'models/warrior.glb',rig:true,toon:true,hd:'models/warrior_hd.glb'},  // hd: the detailed movie model, only on the home screen
+ warrior:{url:'models/warrior.glb',rig:true,toon:true,hd:'models/warrior_hd.glb?v=7'},  // hd: the detailed movie model, only on the home screen
  blake:{url:'models/blake.glb',rig:true},
  archer:{url:'models/winddancer.glb',J:HJ(0.48,0.795,[0.118,0.71],[0.201,0.581],[0.263,0.461],[0.072,0.46],[0.077,0.244],0.083,0.06,0.35)},
  kicker:{url:'models/kicker.glb',rig:true},
@@ -4008,7 +4008,7 @@ function poseRunner(r,dt,now){
    MENU PREVIEW (second small renderer)
    ========================================================= */
 const pvCanvas=$('preview');
-{const t=document.createElement('span');t.textContent='build 14';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
+{const t=document.createElement('span');t.textContent='build 15';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
 const pv={r:new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true}),scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.1,50),runner:null,rotY:0.35,drag:null,autoT:3,w:0,h:0};
 pv.r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pv.r.setClearColor(0x000000,0);
 pv.scene.add(new THREE.HemisphereLight(0xeef1ff,0x3a2a40,1.0));{const l=new THREE.DirectionalLight(0xffffff,0.8);l.position.set(-3,4,-5);pv.scene.add(l);}
