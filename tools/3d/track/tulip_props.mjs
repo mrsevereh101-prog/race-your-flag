@@ -331,14 +331,17 @@ function deck(L) { // FLEX: bridge deck under the road, s from -L/2..L/2 (z = -s
 }
 PROPS.deck20 = () => deck(22);
 PROPS.deck14 = () => deck(16);
-PROPS.arch = () => { // flower arch over the road: posts at x=+-8.3, clear height >= 7.1 m, inner span 16.1 m
+// Flower arch over the road: posts at x=+-8.3, inner span 16.1 m. The beam is a high round arch so the race camera
+// never touches it, even at the top of a jump-pad leap (camera up to about 8.8 m, at |x| <= 2.7 m, or 4.5 m when it
+// swings out): its underside is >= 8.3 m over the road, >= 9.1 m for |x| <= 4.5 and >= 9.6 m for |x| <= 2.7.
+PROPS.arch = () => {
   const g = new Geo(), Wp = A('#ece6dc'), cols = [TULIP.pink, TULIP.red, TULIP.yellow, TULIP.white, TULIP.orange];
   for (const s of [-1, 1]) {
-    g.box(s * 8.3, -0.4, 0, 0.5, 8.0, 0.5, Wp);
+    g.box(s * 8.3, -0.4, 0, 0.5, 8.4, 0.5, Wp);
     g.box(s * 8.3, -0.4, 0, 0.8, 0.6, 0.8, Wp);
-    for (let i = 0; i < 6; i++) { g.octa(s * (8.3 + 0.32), 0.9 + i * 1.1, 0.12 * ((i % 2) * 2 - 1), 0.3, LEAF2); g.octa(s * (8.3 + 0.38), 1.25 + i * 1.1, -0.1, 0.24, cols[(i + (s > 0 ? 2 : 0)) % 5]); }
+    for (let i = 0; i < 7; i++) { g.octa(s * (8.3 + 0.32), 0.9 + i * 1.1, 0.12 * ((i % 2) * 2 - 1), 0.3, LEAF2); g.octa(s * (8.3 + 0.38), 1.25 + i * 1.1, -0.1, 0.24, cols[(i + (s > 0 ? 2 : 0)) % 5]); }
   }
-  const N = 10, top = (x) => 7.45 + 1.25 * Math.cos(x / 8.3 * Math.PI / 2);
+  const N = 12, top = (x) => 7.85 + 2.3 * Math.cos(x / 8.3 * Math.PI / 2);
   for (let i = 0; i < N; i++) {
     const xa = -8.3 + i * 16.6 / N, xb = xa + 16.6 / N;
     g.beam([xa, top(xa) + 0.05, 0], [xb, top(xb) + 0.05, 0], 0.62, 0.5, Wp);
@@ -351,16 +354,17 @@ PROPS.arch = () => { // flower arch over the road: posts at x=+-8.3, clear heigh
   return g;
 };
 PROPS.drawbridge = () => { // portal ("galg") over the finish with balance beams; posts at x=+-8.7
-  const g = new Geo(), Wb = A('#eeeae2'), DK = A('#2a3a34'), RED = A('#c8323c');
+  const g = new Geo(), Wb = A('#eeeae2'), DK = A('#2a3a34'), RED = A('#c8323c'), PINK = TULIP.pink;
   for (const s of [-1, 1]) {
     g.box(s * 8.7, -0.8, 0, 0.75, 11.0, 0.75, Wb);
     g.box(s * 8.7, -0.8, 0, 1.1, 1.0, 1.1, DK);
+    for (const y of [1.2, 2.4, 3.6]) g.box(s * 8.7, y, 0, 0.79, 0.6, 0.79, RED); // red and white bands, like the bridge barriers
     g.beam([s * 7.1, 10.55, 7.2], [s * 7.1, 11.9, -8.5], 0.45, 0.55, Wb); // balance beams
     g.beam([s * 7.1, 10.4, 7.0], [s * 7.1, 1.0, 7.0], 0.09, 0.09, DK); // lift rods
     g.beam([s * 5.5, 9.6, 0], [s * 5.5, 6.95, 0], 0.07, 0.07, DK); // banner hangers
     g.box(s * 8.7, 10.4, 0, 0.9, 0.5, 0.9, RED);
   }
-  g.box(0, 9.6, 0, 18.4, 0.8, 0.75, Wb);
+  g.box(0, 9.6, 0, 18.4, 0.8, 0.75, { top: Wb, side: PINK, front: PINK }, { bottom: true }); // pink cross beam (the track's colour)
   for (const z of [-4.5, -6.5, -8.3]) g.beam([-7.1, 11.0 + (-z) * 0.08, z], [7.1, 11.0 + (-z) * 0.08, z], 0.3, 0.3, Wb);
   g.box(0, 11.0 - 0.6, -7.4, 14.4, 1.3, 1.6, DK); // counterweight
   g.box(0, 10.4, 0, 3.2, 0.9, 0.2, RED);

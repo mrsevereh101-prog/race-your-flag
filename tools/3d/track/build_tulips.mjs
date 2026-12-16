@@ -60,6 +60,7 @@ const DITCH = [[9.6, -0.08], [9.8, -0.12], [10.4, -1.05], [11.6, -1.05], [12.2, 
 const RIDGE = [[118, -0.3], [124, 1.3], [136, 1.3], [142, -0.3], [150, -0.6], [156, -2.2]];
 // near field: 9 ridged tulip beds of 1.6 m (13.4..27.8), then flat stripes of the same beds out to 40.4
 const BED0 = 13.4, BEDW = 1.6, NRIDGE = 9, RIDGE1 = BED0 + BEDW * NRIDGE, NEAR1 = 40.4, SPLIT = 44;
+const BED_SOFT = 0.3, BED_END = 0.7; // field ends: grass -> soil over 0.3 m, bare soil up to 0.7 m, then flowers (crisp)
 const BASE_COLS = [7.36, 8.4, 9.6, 9.8, 10.4, 11.0, 11.6, 12.2, 13.4, RIDGE1, NEAR1, 42.2, SPLIT, 118, 124, 136, 142, 150, 156];
 for (let k = 0; k < NRIDGE; k++) BASE_COLS.push(BED0 + k * BEDW + 0.32, BED0 + k * BEDW + 1.28, BED0 + (k + 1) * BEDW);
 
@@ -88,6 +89,7 @@ class Seg {
     this.kind = kind; this.len = SEG_LEN[kind]; this.R = rng(hashStr('tulips:' + kind));
     this.L = newSide(this.R); this.Rt = newSide(this.R); this.canals = []; this.water = []; this.inst = [];
     this.rows = new Set([0, this.len]); this.cols = new Set(); this.noise = hashStr(kind) & 1023;
+    this.nearRows = new Set(); // rows only the near part (|x| <= 44) needs: the ends of the fields beside the road
     for (let s = 0; s < this.len; s += 10) this.rows.add(s);
     for (let s = CHUNK; s < this.len; s += CHUNK) this.rows.add(s);
     for (const e of [6 - 0.05, 6 + 0.05, this.len - 6 - 0.05, this.len - 6 + 0.05]) this.rows.add(e);
@@ -98,7 +100,11 @@ class Seg {
     if (opt.bw) side.bw = opt.bw;
     const p = { s0, s1, kind, bw: side.bw, cols: opt.cols || null };
     if (!p.cols) { const n = 3 + Math.floor(R() * 3), cols = []; let last = -1; for (let i = 0; i < n; i++) { let c; do c = Math.floor(R() * FLOWERS.length); while (c === last); cols.push(c); last = c; } p.cols = cols.map(i => FLOWERS[i]); }
-    side.plots.push(p); [s0, s0 + 1, s1 - 1, s1].forEach(s => this.rows.add(s));
+    side.plots.push(p);
+    // tulip and soil beds end in a short strip of bare soil (BED_END) with a crisp edge to the flowers,
+    // and the ridges slope down to the grass, so a field ends cleanly instead of fading out
+    const ends = kind === 'tulip' || kind === 'soil' ? [0, BED_SOFT, BED_END - 0.02, BED_END + 0.02] : [0];
+    for (const e of ends) { this.nearRows.add(s0 + e); this.nearRows.add(s1 - e); }
     return p;
   }
   canal(x0, x1, s0, s1) {
@@ -121,11 +127,11 @@ class Seg {
       y = -0.28; c = C.grass;
       const p = side.plots.find(p => s >= p.s0 && s <= p.s1);
       if (p) {
-        const e = clamp(s - p.s0, 0, 1) * clamp(p.s1 - s, 0, 1);
         if (p.kind === 'tulip' || p.kind === 'soil') {
-          const b = bedAt(ax); y = lerp(-0.28, b.y, e);
-          const fc = p.kind === 'soil' ? (b.k % 2 ? C.soil : C.soil2) : p.cols[Math.floor(b.k / p.bw) % p.cols.length];
-          c = e < 0.5 ? C.grass : b.furrow ? (p.kind === 'soil' ? C.soil.map(v => v * 0.8) : C.leaf) : fc;
+          const u = Math.min(s - p.s0, p.s1 - s), b = bedAt(ax); // u: metres from the nearer end of the field
+          y = lerp(-0.28, b.y, smooth(u / BED_END));
+          const soil = b.furrow ? C.soil.map(v => v * 0.8) : b.k % 2 ? C.soil : C.soil2;
+          c = u < BED_SOFT * 0.5 ? C.grass : p.kind === 'soil' || u < BED_END ? soil : b.furrow ? C.leaf : p.cols[Math.floor(b.k / p.bw) % p.cols.length];
         } else c = C[p.kind] || C.grass;
       }
     }
@@ -302,6 +308,7 @@ function buildSeg(kind) {
   S.colList = [...cols].filter(x => Math.abs(x) <= 156).sort((a, b) => a - b);
   S.feat = new Set([...S.rows].filter(s => Math.abs(s / 10 - Math.round(s / 10)) > 1e-6)); // rows that are not on the 10 m grid
   S.rowList = [...S.rows].filter(s => s >= 0 && s <= S.len).sort((a, b) => a - b);
+  S.nearRowList = [...new Set([...S.rows, ...S.nearRows])].filter(s => s >= 0 && s <= S.len).sort((a, b) => a - b);
   return S;
 }
 
@@ -309,7 +316,7 @@ function buildSeg(kind) {
 function terrainChunk(S, s0, s1, part) {
   const inPart = x => part === 'near' ? Math.abs(x) <= SPLIT + 1e-6 : part === 'farL' ? x <= -SPLIT + 1e-6 : x >= SPLIT - 1e-6;
   const grid = s => Math.abs(s / 10 - Math.round(s / 10)) < 1e-6 && Math.round(s) % 20 !== 0 && !S.feat.has(s);
-  const rows = S.rowList.filter(s => s >= s0 - 1e-6 && s <= s1 + 1e-6 && (part === 'near' || !grid(s) || s === s0 || s === s1)), cols = S.colList.filter(inPart), nc = cols.length, nv = rows.length * nc;
+  const rows = (part === 'near' ? S.nearRowList : S.rowList).filter(s => s >= s0 - 1e-6 && s <= s1 + 1e-6 && (part === 'near' || !grid(s) || s === s0 || s === s1)), cols = S.colList.filter(inPart), nc = cols.length, nv = rows.length * nc;
   const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 4), uv = new Float32Array(nv * 2), idx = [];
   rows.forEach((s, i) => cols.forEach((x, j) => {
     const v = i * nc + j, { y, c } = S.at(x, s);
@@ -454,7 +461,8 @@ async function main() {
   const mProps = doc.createMaterial('props').setMetallicFactor(0).setRoughnessFactor(1);
   const mSky = setTex(doc.createMaterial('sky').setMetallicFactor(0), await tex('sky', 1024, 256, 3, skyTexel, 90), TextureInfo.WrapMode.REPEAT, TextureInfo.WrapMode.CLAMP_TO_EDGE); mSky.setExtension('KHR_materials_unlit', unlitExt.createUnlit());
   const rt = ringTexel();
-  const mRing = setTex(doc.createMaterial('horizon').setMetallicFactor(0).setAlphaMode('MASK').setAlphaCutoff(0.5).setDoubleSided(false), await tex('horizon', 2048, 128, 4, rt, 92), TextureInfo.WrapMode.REPEAT, TextureInfo.WrapMode.CLAMP_TO_EDGE); // clamp: no line at the top edge mRing.setExtension('KHR_materials_unlit', unlitExt.createUnlit());
+  const mRing = setTex(doc.createMaterial('horizon').setMetallicFactor(0).setAlphaMode('MASK').setAlphaCutoff(0.5).setDoubleSided(false), await tex('horizon', 2048, 128, 4, rt, 92), TextureInfo.WrapMode.REPEAT, TextureInfo.WrapMode.CLAMP_TO_EDGE); // clamp: no line at the top edge
+  mRing.setExtension('KHR_materials_unlit', unlitExt.createUnlit());
   const mFar = doc.createMaterial('farground').setMetallicFactor(0).setRoughnessFactor(1);
 
   const scene = doc.createScene('TulipDykes');

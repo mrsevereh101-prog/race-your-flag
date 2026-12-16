@@ -2947,7 +2947,7 @@ function tulipArches(T,lay){ // flower arches every ~170 m, kept off the bridges
   for(let d=80;d<T+260;d+=170){let dd=d;for(let k=0;k<6&&br.some(b=>Math.abs(dd-b)<30);k++)dd+=12;if(Math.abs(dd-T)>=40&&!br.some(b=>Math.abs(dd-b)<30))out.push(dd);}
   return out;
 }
-const TRACK3D={tulips:{url:'models/tracks/tulips.glb?v=1'}};
+const TRACK3D={tulips:{url:'models/tracks/tulips.glb?v=2'}};
 function loadTrack3D(id,cb){
   const E=TRACK3D[id];if(!E)return;if(E.data){cb(E.data);return;}
   if(E.fail||typeof THREE.GLTFLoader!=='function')return;
@@ -2958,7 +2958,7 @@ function loadTrack3D(id,cb){
 function prepTrack3D(root){
   const mats={},conv=m=>{
     if(mats[m.name])return mats[m.name];
-    const map=m.map||null;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=m.name==='road'?Math.min(2,MAXANISO):1;map.__shared=true;map.needsUpdate=true;}
+    const map=m.map||null;if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=m.name==='road'?MAXANISO:m.name==='terrain'?Math.min(4,MAXANISO):1;map.__shared=true;map.needsUpdate=true;}
     const unlit=m.name==='water'||m.name==='sky'||m.name==='horizon';
     const o=unlit?new THREE.MeshBasicMaterial({map}):new THREE.MeshLambertMaterial({map,vertexColors:m.name!=='road'});
     if(m.name==='road'){o.polygonOffset=true;o.polygonOffsetFactor=1;o.polygonOffsetUnits=1;}
@@ -3039,10 +3039,11 @@ function applyTulips3D(D){
   for(let i=world.children.length-1;i>=0;i--){const o=world.children[i];if(o.userData.standin){world.remove(o);disposeTree(o);}}
   const T=TRACK,lay=tulipLayout(T),M=D.mats,arches=tulipArches(T,lay).map(d=>({d,used:false})),sails=[];
   const add=(g,m)=>{if(g)world.add(new THREE.Mesh(g,m));};
-  // Road and water are cheap to draw but many: they are gathered over about 200 m of track (across segment
-  // borders) and drawn as one mesh each. Terrain keeps one mesh per 100 m chunk and side so it culls well.
-  const acc={road:[],water:[],d0:null},spins=[];
-  const flush=()=>{add(tulipJoin(acc.road),M.road);add(tulipJoin(acc.water),M.water);acc.road=[];acc.water=[];acc.d0=null;};
+  // Road, water and the far land (more than 44 m out, with its props) are cheap to draw but many: they are gathered
+  // over about 200 m of track (across segment borders) and drawn as one mesh each. The land next to the road, where
+  // most triangles are, keeps one mesh per 100 m chunk so it culls well.
+  const acc={road:[],water:[],far:[],d0:null},spins=[];
+  const flush=()=>{add(tulipJoin(acc.road),M.road);add(tulipJoin(acc.water),M.water);add(tulipJoin(acc.far),M.terrain);acc.road=[];acc.water=[];acc.far=[];acc.d0=null;};
   for(const pl of lay.list){
     const seg=D.segs[pl.kind];if(!seg)continue;const a=pl.a;
     seg.chunks.forEach((ch,ci)=>{
@@ -3051,7 +3052,7 @@ function applyTulips3D(D){
       if(acc.d0==null)acc.d0=a+ch.s0;
       seg.inst.forEach(it=>{if(!inChunk(it.s))return;if(it.spin)spins.push({d:a+it.s,x:it.x,y:it.y,ry:it.ry});else parts[part(it.x)].push(Object.assign({rigid:!it.flex},it));});
       arches.forEach(ar=>{if(!ar.used&&D.lib.arch&&ar.d>=a+ch.s0&&(ar.d<a+ch.s1||last&&ar.d<=a+ch.s1)){ar.used=true;parts.near.push({geo:D.lib.arch,x:0,y:0,s:ar.d-a,ry:0,sc:1,rigid:true});}});
-      for(const k in parts)add(tulipPart(ch[k],parts[k],a),M.terrain);
+      add(tulipPart(ch.near,parts.near,a),M.terrain);acc.far.push(tulipPart(ch.farL,parts.farL,a),tulipPart(ch.farR,parts.farR,a));
       if(ch.water)acc.water.push(tulipGeo(ch.water,a,{abs:true},a/12));
       seg.roads.filter(r=>r.s0===ch.s0).forEach(r=>acc.road.push(tulipGeo(r.geo,a,{s:r.s0},(a+r.s0)/8)));
       if(a+ch.s1-acc.d0>=195)flush();
