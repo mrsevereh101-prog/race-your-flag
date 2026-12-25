@@ -1660,12 +1660,12 @@ html #menu .ico3d-btn::before,html #menu .ico3d-btn::after{display:none!importan
 .gh-iic{font-size:40px;line-height:1.1}.gh-item small{font-size:11px;min-height:2.6em}.gh-item button{width:100%}
 .gh-stars{color:#f2c14a!important;-webkit-text-fill-color:#f2c14a!important;font-size:18px;letter-spacing:1px}
 #home2{display:none}
-html.home2-on #home2{display:block;position:fixed;inset:0;z-index:5;background:#bfd8ee url(img/home/market_still.webp) center/cover;overflow:hidden}
+html.home2-on #home2{display:block;position:fixed;inset:0;z-index:5;background:#ff9d12 url(img/home/heat.webp) center/cover;overflow:hidden}
 html.home2-on #home2::before{content:'';position:absolute;inset:-20px;background:inherit;filter:blur(14px) brightness(1.02);}
 html.home2-on.mode-page #home2,#menu[hidden] #home2{display:none!important}
 html.home2-on:not(.mode-page) #menu .menu-inner{visibility:hidden}
 html.home2-on:not(.mode-page) #menu #d3Sheet{visibility:hidden}
-.h2-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 768 / 1376));aspect-ratio:768/1376;background:url(img/home/ui.webp?v=11) center/100% 100% no-repeat,url(img/home/market_still.webp) center/cover no-repeat;box-shadow:0 0 40px rgba(0,0,0,.25);container-type:inline-size}
+.h2-box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100dvh * 768 / 1376));aspect-ratio:768/1376;background:url(img/home/ui.webp?v=11) center/100% 100% no-repeat,url(img/home/heat.webp) center/cover no-repeat;box-shadow:0 0 40px rgba(0,0,0,.25);container-type:inline-size}
 .h2-box>*{position:absolute}
 html body .h2-hot{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .h2-hot:active{background:rgba(255,255,255,.25)!important}
@@ -2612,11 +2612,23 @@ const stage=$('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 stage.appendChild(renderer.domElement);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const MAXANISO=Math.min(8,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():1);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(62,1,0.1,420);
 const hemi=new THREE.HemisphereLight(0xffffff,0x444444,1);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(8,20,12);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(8,20,12);scene.add(sun);scene.add(sun.target);
+// real shadows on the track: the sun's shadow box travels with the race (only runners, obstacles and boxes cast, to stay fast on phones)
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.0012;sun.shadow.normalBias=0.03;sun.shadow.radius=2.2;Object.assign(sun.shadow.camera,{left:-15,right:15,top:24,bottom:-16,near:1,far:70});
+const _sunT=new THREE.Vector3();
+function aimSun(d){const on=!!(world&&world.visible&&TH);renderer.shadowMap.autoUpdate=on;if(!on){sun.position.set(8,20,12);sun.target.position.set(0,0,0);return;}
+  W(0,d+9,Hf(d+9),_sunT);const t=heading(d),a=TH.sunA==null?0.75:TH.sunA,h=TH.sunH||0.95; // from behind and to the right of the runners, so shadows fall forward
+  sun.target.position.copy(_sunT);sun.position.set(_sunT.x+Math.sin(t+a)*24,_sunT.y+26*h,_sunT.z+Math.cos(t+a)*24);}
+// colour finish for the race world (everything with fog, so menus and portraits keep their own look): richer colour, more depth
+THREE.ShaderChunk.fog_fragment+=`
+#ifdef USE_FOG
+  {vec3 gc=gl_FragColor.rgb;float gl=dot(gc,vec3(0.3,0.59,0.11));float gs=(max(gc.r,max(gc.g,gc.b))-min(gc.r,min(gc.g,gc.b)))/max(0.001,max(gc.r,max(gc.g,gc.b)));gc=mix(vec3(gl),gc,mix(1.24,0.90,smoothstep(0.25,0.85,gs)));gc=mix(gc,gc*gc*(3.0-2.0*gc),0.32);gc*=mix(vec3(0.95,0.96,1.07),vec3(1.05,1.01,0.94),smoothstep(0.15,0.75,gl));gl_FragColor.rgb=gc;}
+#endif`;
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();if(particles)particles.forEach(p=>p.pts.material.uniforms.scale.value=renderer.getPixelRatio()*h*0.5);}
 
 function canvasTex(w,h,draw,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);t.anisotropy=MAXANISO;return t;}
@@ -2627,9 +2639,9 @@ function noiseFill(c,w,h,base,amt,tint){R(c,0,0,w,h,base);const img=c.getImageDa
 const _m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3();
 function mtx(x,y,z,rx,ry,rz,sx,sy,sz){_e.set(rx||0,ry||0,rz||0);_q.setFromEuler(_e);_v.set(x||0,y||0,z||0);_s.set(sx==null?1:sx,sy==null?(sx==null?1:sx):sy,sz==null?(sx==null?1:sx):sz);return new THREE.Matrix4().compose(_v,_q,_s);}
 function mergeGeos(parts){
-  let n=0;const list=parts.map(p=>{const g=p.g.index?p.g.toNonIndexed():p.g.clone();if(p.m)g.applyMatrix4(p.m);n+=g.attributes.position.count;return {g,c:new THREE.Color(p.c==null?0xffffff:p.c)};});
+  let n=0;const list=parts.map(p=>{const g=p.g.index?p.g.toNonIndexed():p.g.clone();if(p.m)g.applyMatrix4(p.m);n+=g.attributes.position.count;return {g,c:new THREE.Color(p.c==null?0xffffff:p.c),own:p.c==null&&!!g.attributes.color};});
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let o=0;
-  for(const {g,c} of list){const cnt=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);for(let i=0;i<cnt;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b;}o+=cnt;g.dispose();}
+  for(const {g,c,own} of list){const cnt=g.attributes.position.count;pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(own)col.set(g.attributes.color.array,o*3);else for(let i=0;i<cnt;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b;}o+=cnt;g.dispose();}
   parts.forEach(p=>p.g.dispose());
   const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(pos,3));out.setAttribute('normal',new THREE.BufferAttribute(nor,3));out.setAttribute('color',new THREE.BufferAttribute(col,3));return out;
 }
@@ -2714,6 +2726,29 @@ const EDGE_ALPHA={fence:1,snowbank:1,rope:1,rails:1,leaves:1};
 
 function skyTexture(cols){const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,cols[0]);g.addColorStop(0.55,cols[1]);g.addColorStop(1,cols[2]);x.fillStyle=g;x.fillRect(0,0,4,256);return new THREE.CanvasTexture(c);}
 
+// The race sky: a dome that follows the camera with a smooth gradient, a glowing sun or moon, drifting clouds, and stars at night.
+const NIGHT_SKY=new Set(['stadium','streets']),SKY_T={value:0};
+function gradeCol(c){const l=c.r*0.3+c.g*0.59+c.b*0.11,hi=Math.max(c.r,c.g,c.b),q0=clamp(((hi-Math.min(c.r,c.g,c.b))/Math.max(0.001,hi)-0.25)/0.6,0,1),sa=1.24-0.34*q0*q0*(3-2*q0),k=v=>{v=Math.max(0,Math.min(1,l+(v-l)*sa));return v+(v*v*(3-2*v)-v)*0.32;},w=clamp((l-0.15)/0.6,0,1),q=w*w*(3-2*w);
+  return new THREE.Color(k(c.r)*(0.95+0.10*q),k(c.g)*(0.96+0.05*q),k(c.b)*(1.07-0.13*q));}
+function skyDome(th){const night=NIGHT_SKY.has(th.id),C=x=>new THREE.Color(x);
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:C(th.sky[0])},b:{value:C(th.sky[1])},c:{value:C(th.sky[2])},f:{value:gradeCol(C(th.fog))},t:SKY_T,
+      sd:{value:new THREE.Vector3(night?0.42:-0.34,night?0.42:0.30,-1).normalize()},sc:{value:C(night?0xdfe8ff:0xfff0c4)},night:{value:night?1:0},cl:{value:th.clouds==null?(night?0.25:0.85):th.clouds}},
+    vertexShader:'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position=p.xyww;}',
+    fragmentShader:`varying vec3 vD;uniform vec3 a,b,c,f,sd,sc;uniform float t,night,cl;
+      float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n2(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.0-2.0*u);return mix(mix(h2(i),h2(i+vec2(1,0)),u.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),u.x),u.y);}
+      float fb(vec2 p){return n2(p)*0.52+n2(p*2.1+7.3)*0.27+n2(p*4.3+3.1)*0.14+n2(p*8.7)*0.07;}
+      void main(){vec3 d=normalize(vD);float y=max(d.y,0.0);
+        vec3 k=mix(c,b,smoothstep(0.0,0.17,y));k=mix(k,a,smoothstep(0.12,0.60,y));k=mix(f,k,smoothstep(0.0,0.11,d.y));
+        float s=max(dot(d,sd),0.0);
+        k+=sc*(pow(s,8.0)*0.11+pow(s,40.0)*0.26)*(1.0-0.55*night);
+        if(cl>0.0&&d.y>0.02){vec2 q=d.xz/(d.y+0.22)*1.35+vec2(t*0.006,0.0);float m=fb(q),e=fb(q+sd.xz*0.16);float dens=smoothstep(0.50,0.66,m)*cl*smoothstep(0.03,0.16,d.y);
+          vec3 lit=mix(mix(b,vec3(1.0),0.90),sc,0.25),shd=mix(b,vec3(0.72,0.76,0.90),0.45);vec3 cc=mix(shd,lit,clamp(0.62+(m-e)*4.0,0.0,1.0));cc=mix(cc,b*1.25,night*0.8);k=mix(k,cc,dens*0.92);}
+        k+=sc*pow(s,260.0)*0.55*(1.0-0.6*night);k=mix(k,sc*1.05,smoothstep(night>0.5?0.9988:0.9972,night>0.5?0.9992:0.9993,s));
+        if(night>0.5){vec2 g=d.xz/(d.y+0.35)*46.0,i=floor(g);float r=h2(i);vec2 o=fract(g)-0.5;k+=vec3(0.9,0.95,1.0)*step(0.965,r)*smoothstep(0.12,0.0,length(o))*smoothstep(0.08,0.3,d.y)*(0.6+0.4*sin(t*2.0+r*90.0));}
+        gl_FragColor=vec4(k,1.0);}`});
+  const m=new THREE.Mesh(new THREE.SphereGeometry(60,32,20),mat);m.frustumCulled=false;m.renderOrder=100;m.onBeforeRender=(R,S,cam)=>{m.position.setFromMatrixPosition(cam.matrixWorld);m.updateMatrixWorld();m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse,m.matrixWorld);SKY_T.value=performance.now()/1000;};return m;}
+
 // A theme's sky, fog, lights and view distance. While the plaza or the Race Desk is open it owns the scene's look and
 // restores the saved look when it closes, so a world built meanwhile must update that saved look instead.
 function applyLook(L){
@@ -2730,6 +2765,7 @@ function buildWorld(th){
   sunDisc=null;seaMesh=null;tulipFx=null;
   TH=th;if(th.turnsFor)th.turns=th.turnsFor(TRACK);buildCenterline(th);Hf=heightFn(th);Sf=sideFn(th);
   applyLook({bg:skyTexture(th.sky),fog:new THREE.Fog(th.fog,th.near,th.far),hc:th.hemi[0],hg:th.hemi[1],hi:th.hemi[2],si:th.sun,far:th.camFar||th.far+60});
+  world.add(skyDome(th));
   const D0=-90,D1=TRACK+320;
   // ground
   const gA=new THREE.Color(th.ground[0]),gB=new THREE.Color(th.ground[1]),tmp=new THREE.Color();
@@ -2745,7 +2781,10 @@ function buildWorld(th){
   ground.userData.standin=1;world.add(ground); // standin: replaced when a track model (TRACK3D) arrives
   // track surface
   const trackTex=canvasTex(256,256,TRACK_PAINT[th.paint]);
-  {const road=new THREE.Mesh(ribbon([-6.6,0,6.6],D0,D1,3,(x,d)=>Hf(d),(x,d)=>[x/6.6,d/6.6]),new THREE.MeshLambertMaterial({map:trackTex}));road.userData.standin=1;world.add(road);}
+  {const rc=new THREE.Color(),shine={wet:[70,0x6a6488],asphalt:[26,0x2c2c30],snow:[40,0x55627a],tartan:[18,0x2a1a16],dykeasphalt:[26,0x2c2c30],haitistone:[24,0x2e2a24],cobble:[30,0x3a3836],paving:[22,0x2c2a26]}[th.paint]||[8,0x120f0c];
+   // darker towards the walls, lighter where everybody runs; the surface picture also gives the road its bumps and shine
+   const road=new THREE.Mesh(ribbon([-6.6,-6.1,-5,-3,0,3,5,6.1,6.6],D0,D1,3,(x,d)=>Hf(d),(x,d)=>[x/6.6,d/6.6],(x,y,d)=>rc.setScalar((Math.abs(x)>6.4?0.66:Math.abs(x)>5.9?0.84:Math.abs(x)>4?0.97:1.05)*(th.paint==='boards'?0.84:1)*(0.95+0.1*vnoise(x*0.25,d*0.06)))),
+     new THREE.MeshPhongMaterial({map:trackTex,bumpMap:trackTex,bumpScale:0.035,vertexColors:true,shininess:shine[0],specular:shine[1]}));road.receiveShadow=true;road.userData.standin=1;world.add(road);}
   // lane lines
   const lineTex=th.dash?canvasTex(8,64,(c,w,h)=>{c.clearRect(0,0,w,h);R(c,0,0,w,h*0.55,th.line);}):null;
   const lineMat=th.dash?new THREE.MeshBasicMaterial({map:lineTex,transparent:true,alphaTest:0.5}):new THREE.MeshBasicMaterial({color:th.line});
@@ -2766,7 +2805,7 @@ function buildWorld(th){
   // distance boards
   for(let d=100;d<TRACK;d+=100){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex(`${TRACK-d} m`,256,96,{bg:'#141a44',color:'#f2b631',font:'46px Bungee, Impact, sans-serif'})}));sp.scale.set(2.4,0.9,1);sp.position.copy(W(-7.7,d,Hf(d)+Sf(-7.7,d)+1.8));world.add(sp);}
   buildScenery(th,D0,D1);
-  TPL=buildTemplates(th);{const holder=new THREE.Group();holder.visible=false;Object.values(TPL).forEach(g=>holder.add(g));world.add(holder);}
+  TPL=buildTemplates(th);Object.values(TPL).forEach(g=>g.traverse(o=>{if(o.isMesh&&!(o.material&&o.material.transparent))o.castShadow=true;}));{const holder=new THREE.Group();holder.visible=false;Object.values(TPL).forEach(g=>holder.add(g));world.add(holder);}
   patchMat=th.patch?patchMaterial(th.patch):null;
   // weather
   weather=null;
@@ -2898,10 +2937,10 @@ function buildHaiti(D0,D1,vc,gy){
   const bm=new THREE.MeshBasicMaterial({map:bt,transparent:true,alphaTest:0.4,side:THREE.DoubleSide});
   for(let d=70;d<TRACK;d+=150){const g=new THREE.PlaneGeometry(15.4,0.9);const m=new THREE.Mesh(g,bm);m.position.copy(W(0,d,Hf(d)+6.6));m.rotation.y=heading(d);world.add(m);}
   // green hills crowded with little houses, like Port-au-Prince
-  const hill=new THREE.ConeGeometry(1,1,10,4);{const p=hill.attributes.position,cc=[];for(let i=0;i<p.count;i++){const y=p.getY(i)+0.5;const col=new THREE.Color(0x3f8a3a).lerp(new THREE.Color(0x6aa84a),y);cc.push(col.r,col.g,col.b);}hill.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));}
+  const hill=new THREE.ConeGeometry(1,1,18,9);{const p=hill.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),rr=Math.min(1,Math.hypot(x,z)),a=Math.atan2(z,x);const y=0.5+0.5*Math.cos(Math.PI*rr)+0.16*rr*(1-rr)*Math.sin(a*5+1)+0.10*rr*(1-rr)*Math.sin(a*9);p.setY(i,y-0.5);}hill.computeVertexNormals();}{const p=hill.attributes.position,cc=[];for(let i=0;i<p.count;i++){const y=p.getY(i)+0.5;const col=new THREE.Color(0x3f8a3a).lerp(new THREE.Color(0x6aa84a),y);cc.push(col.r,col.g,col.b);}hill.setAttribute('color',new THREE.Float32BufferAttribute(cc,3));}
   const hi=[],hh=[];for(let d=D0;d<D1+260;d+=rand(60,100))[-1,1].forEach(s=>{const r=rand(45,80),h=rand(30,55),x=s*rand(95,150);if(nearTrack(W(x,d),r+16))return;const base=Hf(Math.min(d,TRACK))-6;hi.push({m:pm(x,d,base+h/2,0,rand(0,TAU),0,r,h,r)});
-    for(let k=0;k<40;k++){const a=rand(0,TAU),rr=rand(0.15,0.9);const hx=x+Math.cos(a)*r*rr,hd=d+Math.sin(a)*r*rr;hh.push({m:pm(hx,hd,base+h*(1-rr)+0.6,0,rand(0,TAU),0,rand(1.6,3),rand(1.2,2),rand(1.6,3)),c:pick(pastel.concat([0xffffff,0xffffff]))});}});
-  world.add(instanced(hill,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true}),hi));world.add(instanced(box,new THREE.MeshLambertMaterial({}),hh));
+    for(let k=0;k<40;k++){const a=rand(0,TAU),rr=rand(0.15,0.9);const hx=x+Math.cos(a)*r*rr,hd=d+Math.sin(a)*r*rr;hh.push({m:pm(hx,hd,base+h*(0.5+0.5*Math.cos(Math.PI*rr))+0.4,0,rand(0,TAU),0,rand(1.6,3),rand(1.2,2),rand(1.6,3)),c:pick(pastel.concat([0xffffff,0xffffff]))});}});
+  world.add(instanced(hill,new THREE.MeshLambertMaterial({vertexColors:true}),hi));world.add(instanced(box,new THREE.MeshLambertMaterial({}),hh));
 }
 function animateStadium(now){if(!stadiumMats.length)return;const up=Math.max(0,crowdMood),dim=1-0.3*Math.max(0,-crowdMood);stadiumMats.forEach((m,i)=>{m.map.offset.y=Math.abs(Math.sin(now*0.012+i*1.3))*0.06*up;m.color.setScalar(dim);});}
 function animateStreet(dt,focusD){
@@ -3314,7 +3353,7 @@ function buildTemplates(th){
 const SKINS=[0xf1c9a5,0xe0ac80,0xc68a5c,0x9b6a43,0x6e4a2e,0x4a3121];
 const HAIRS=[0x1b1411,0x3a2616,0x6b4423,0xc9a05a,0x2a1d1a];
 const shadowGeo=sharedGeo('shadow',()=>new THREE.CircleGeometry(0.55,20));
-const shadowMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.32,depthWrite:false});shadowMat.userData.shared=true;
+const shadowMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.42,depthWrite:false,map:canvasTex(128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.45,'rgba(255,255,255,.7)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);})});shadowMat.map.__shared=true;shadowMat.userData.shared=true;
 const starTex=canvasTex(64,64,(c)=>S(c,32,32,28,'#ffd84a',5,-Math.PI/2,0.45));starTex.__shared=true;
 
 const TEXC={};
@@ -3621,19 +3660,19 @@ function buildModel(flag,charId,opt){
 // pelvis/head heights, then shoulder, elbow, hand, hip, knee (x,y), torso half-width, arm thickness, where the legs part
 const HJ=(pel,head,sh,elb,hand,hip,knee,tw,aw,split)=>({pelvis:[0,pel],torso:[0,pel+0.05],head:[0,head],sh,elb,hand,hip,knee,tw,aw,split});
 const HERO3D={
- warrior:{url:'models/warrior.glb',rig:true,toon:true,hd:'models/warrior_hd.glb?v=7'},  // hd: the detailed movie model, only on the home screen
- blake:{url:'models/blake.glb',rig:true},
- archer:{url:'models/winddancer.glb',J:HJ(0.48,0.795,[0.118,0.71],[0.201,0.581],[0.263,0.461],[0.072,0.46],[0.077,0.244],0.083,0.06,0.35)},
- kicker:{url:'models/kicker.glb',rig:true},
- queen:{url:'models/queen.glb',rig:true},
- rapper:{url:'models/rapper.glb',rig:true},
- samurai:{url:'models/samurai.glb',rig:true},
- anaya:{url:'models/anaya.glb',rig:true},
- layla:{url:'models/layla.glb',rig:true},
- luana:{url:'models/luana.glb',rig:true},
- dmitri:{url:'models/dmitri.glb',rig:true},
- minjun:{url:'models/minjun.glb',rig:true},
- selam:{url:'models/selam.glb',rig:true},
+ warrior:{url:'models/warrior.glb?v=2',rig:true,hd:'models/warrior_hd.glb?v=8'},  // hd: the detailed movie model, only on the home screen
+ blake:{url:'models/blake.glb?v=2',rig:true},
+ archer:{url:'models/winddancer.glb?v=2',J:HJ(0.48,0.795,[0.118,0.71],[0.201,0.581],[0.263,0.461],[0.072,0.46],[0.077,0.244],0.083,0.06,0.35)},
+ kicker:{url:'models/kicker.glb?v=2',rig:true},
+ queen:{url:'models/queen.glb?v=2',rig:true},
+ rapper:{url:'models/rapper.glb?v=2',rig:true},
+ samurai:{url:'models/samurai.glb?v=2',rig:true},
+ anaya:{url:'models/anaya.glb?v=2',rig:true},
+ layla:{url:'models/layla.glb?v=2',rig:true},
+ luana:{url:'models/luana.glb?v=2',rig:true},
+ dmitri:{url:'models/dmitri.glb?v=2',rig:true},
+ minjun:{url:'models/minjun.glb?v=2',rig:true},
+ selam:{url:'models/selam.glb?v=2',rig:true},
 };
 const H3_ON=new Set();
 // home screen: heroes with an hd model show it there (races keep the light cartoon model)
@@ -3682,7 +3721,7 @@ function attachHero3D(m,id){const H=HERO3D[id],J=H.J;if(m.glb||!H.geo)return;
   const [hpL,knL]=leg(1),[hpR,knR]=leg(-1);
   const bones=[pel,tor,hd,shL,elL,shR,elR,hpL,knL,hpR,knR,hnL,hnR];
   const holder=new THREE.Group();holder.rotation.y=Math.PI;holder.scale.setScalar(S);holder.add(pel);
-  const mesh=new THREE.SkinnedMesh(H.geo,hero3dMat(H,m.skin));mesh.frustumCulled=false;holder.add(mesh);holder.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));
+  const mesh=new THREE.SkinnedMesh(H.geo,H.geo.attributes.color?heroLook(hero3dMat(H,m.skin)):hero3dMat(H,m.skin));mesh.castShadow=true;mesh.frustumCulled=false;holder.add(mesh);holder.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));
   m.root.add(holder);
   // keep cape, weapons and stun stars, moved onto the new skeleton (undoing its turn and size)
   const wrap=(bone,obj,pos)=>{if(!obj)return;const w=new THREE.Group();w.rotation.y=Math.PI;w.scale.setScalar(1/S);if(pos)w.position.set(pos[0],pos[1],pos[2]);bone.add(w);w.add(obj);return w;};
@@ -3860,9 +3899,28 @@ function toonInk(){if(TOON.ink)return TOON.ink;const m=new THREE.MeshBasicMateri
 function toonize(mesh){mesh.material=toonMat(mesh.material);if(!mesh.parent)return;
   const ink=new THREE.SkinnedMesh(mesh.geometry,toonInk());ink.frustumCulled=false;ink.userData.ink=true;
   ink.position.copy(mesh.position);ink.quaternion.copy(mesh.quaternion);ink.scale.copy(mesh.scale);mesh.parent.add(ink);ink.bind(mesh.skeleton,mesh.bindMatrix);}
+// Cartoon-movie look for every 3D hero: soft wrapped light with a warm skin-like edge, hand-painted shading and edge
+// highlights (stored in the model by tools/3d/stylize.py), a broad sheen and bright rim lights. Works in races and menus.
+const LOOK={mats:new Map(),grad:THREE.ShaderChunk.lights_phong_pars_fragment};
+function heroLook(src){let m=LOOK.mats.get(src);if(m)return m;
+  m=new THREE.MeshPhongMaterial({map:src.map||null,color:src.color?src.color.clone():new THREE.Color(0xffffff),specular:0x2c2a28,shininess:16,skinning:true,vertexColors:true});
+  if(src.emissive){m.emissive.copy(src.emissive);m.emissiveIntensity=src.emissiveIntensity;}
+  m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader
+    .replace('#include <lights_phong_pars_fragment>',LOOK.grad.replace(/vec3 irradiance = dotNL \* directLight\.color;/,
+      'float hlRaw=dot(geometry.normal,directLight.direction);float hlW=smoothstep(-0.32,0.92,hlRaw);\n\tvec3 irradiance=directLight.color*(vec3(hlW)+vec3(0.20,0.055,0.02)*smoothstep(-0.45,0.0,hlRaw)*(1.0-smoothstep(0.05,0.55,hlRaw)));'))
+    .replace('#include <color_fragment>','float hlAO=smoothstep(0.02,0.86,vColor.r),hlEdge=vColor.g;')
+    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vec3(0.34,0.25,0.40),vec3(1.0),hlAO);reflectedLight.directDiffuse*=mix(vec3(0.62,0.52,0.56),vec3(1.12),hlAO);reflectedLight.directSpecular*=hlAO;')
+    .replace('#include <tonemapping_fragment>',`{vec3 c=gl_FragColor.rgb;vec3 sn=normalize(vNormal);float nv=max(dot(sn,normalize(vViewPosition)),0.0);
+      c*=mix(0.74,1.0,smoothstep(0.05,0.5,hlEdge));c+=(diffuseColor.rgb*0.55+0.05)*smoothstep(0.62,1.0,hlEdge)*0.55*hlAO;
+      float rim=smoothstep(0.52,0.86,1.0-nv)*(0.35+0.65*hlAO);
+      c+=vec3(1.0,0.86,0.62)*rim*smoothstep(0.0,0.75,dot(sn,normalize(vec3(-0.8,0.45,-0.25))))*0.85;
+      c+=vec3(0.80,0.90,1.0)*rim*smoothstep(0.0,0.75,dot(sn,normalize(vec3(0.8,0.5,-0.25))))*0.55;
+      float l=dot(c,vec3(0.3,0.59,0.11));c=mix(vec3(l),c,1.12);gl_FragColor.rgb=c;}
+      #include <tonemapping_fragment>`);};
+  m.customProgramCacheKey=()=>'heroLook';m.userData.shared=true;LOOK.mats.set(src,m);return m;}
 function attachRig(m,id){const H=HERO3D[id];if(m.rig||m.glb||!hero3dReady(H))return;
   const S=(m.headY||1.75)/H.headY,inst=cloneRig(H.scene);let mesh=null;inst.traverse(o=>{if(o.isSkinnedMesh){mesh=o;o.frustumCulled=false;o.material=H.skinModel?H.mat:hero3dMat(H,m.skin);}});
-  if(mesh&&(H.toon||TOON.all))toonize(mesh);
+  if(mesh){if(TOON.all)toonize(mesh);else if(mesh.geometry.attributes.color)mesh.material=heroLook(mesh.material);mesh.castShadow=true;}
   const holder=new THREE.Group();holder.rotation.y=Math.PI;holder.scale.setScalar(S);holder.add(inst);m.root.add(holder);
   const bone=n=>inst.getObjectByName('mixamorig'+n);
   // props, cape and gear are fitted on the bind pose: turn a model bound facing +x to face +z first (the moves do the same)
@@ -3884,7 +3942,7 @@ function attachRig(m,id){const H=HERO3D[id];if(m.rig||m.glb||!hero3dReady(H))ret
   m.pelvis.visible=false;if(hq0)hip.quaternion.copy(hq0);
   const mixer=new THREE.AnimationMixer(inst),clips=rigClips(H),acts={};
   for(const k in clips){const a=mixer.clipAction(clips[k]);if(RIG_ONCE.has(k)){a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;}acts[k]=a;}
-  const bones={};inst.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});m.rig={mixer,acts,cur:null,skel:mesh.skeleton,holder,key:id,bones};rigPlay(m,'idle');mixer.update(0.01);}
+  const bones={};inst.traverse(o=>{if(o.isBone)bones[o.name.replace('mixamorig','')]=o;});m.rig={mixer,acts,cur:null,skel:mesh.skeleton,holder,key:id,bones};['LeftHand','RightHand'].forEach(n=>{if(bones[n])bones[n].scale.setScalar(1.14);});rigPlay(m,'idle');mixer.update(0.01);}
 const RIG_ONCE=new Set(['jump','fall','crouch','slide']);
 function rigPlay(m,k,t0){const R=m.rig,a=R.acts[k];if(!a||R.cur===k)return a;const old=R.acts[R.cur];
   a.reset();a.timeScale=1;if(t0)a.time=t0;a.fadeIn(old?0.18:0).play();if(old)old.fadeOut(0.18);R.cur=k;return a;}
@@ -4008,10 +4066,10 @@ function poseRunner(r,dt,now){
    MENU PREVIEW (second small renderer)
    ========================================================= */
 const pvCanvas=$('preview');
-{const t=document.createElement('span');t.textContent='build 15';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
+{const t=document.createElement('span');t.textContent='build 16';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
 const pv={r:new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true}),scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.1,50),runner:null,rotY:0.35,drag:null,autoT:3,w:0,h:0};
 pv.r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pv.r.setClearColor(0x000000,0);
-pv.scene.add(new THREE.HemisphereLight(0xeef1ff,0x3a2a40,1.0));{const l=new THREE.DirectionalLight(0xffffff,0.8);l.position.set(-3,4,-5);pv.scene.add(l);}
+pv.scene.add(new THREE.HemisphereLight(0xfff4e6,0x8a5a4a,0.62));{const l=new THREE.DirectionalLight(0xfff6ea,0.78);l.position.set(3.4,4.2,-4.2);pv.scene.add(l);}
 {const disc=pv.disc=new THREE.Mesh(new THREE.CircleGeometry(1.15,48),new THREE.MeshBasicMaterial({color:0x2a3378}));disc.rotation.x=-Math.PI/2;pv.scene.add(disc);const rim=pv.rim=new THREE.Mesh(new THREE.RingGeometry(1.15,1.22,48),new THREE.MeshBasicMaterial({color:0xf2b631}));rim.rotation.x=-Math.PI/2;rim.position.y=0.002;pv.scene.add(rim);}
 pv.cam.position.set(0,1.3,-4.5);pv.cam.lookAt(0,1.02,0);
 /* ---------- studio look for the home-screen hero (test: add ?studio=1 to the address) ----------
@@ -5590,7 +5648,7 @@ function updateWorldFx(dt,now){
 function placeModel(r,dt,now){
   const m=r.m,gh=Hf(r.d);
   m.root.position.copy(W(r.x,r.d,gh+r.y));const hd=_w.t;
-  m.shadow.position.y=(0.02-r.y)/m.sc;const ss=1/(1+r.y*0.35);m.shadow.scale.set(ss,ss,1);
+  m.shadow.position.y=(0.04-r.y)/m.sc;const ss=1/(1+r.y*0.35);m.shadow.scale.set(ss,ss,1);
   if(m.ring){m.ring.position.y=(0.03-r.y)/m.sc;}
   if(r.stun>0&&r.stunKind==='slip')r.spin+=dt*14;else{const target=Math.round(r.spin/TAU)*TAU;r.spin+=(target-r.spin)*Math.min(1,dt*10);}
   m.root.rotation.y=hd+r.spin-r.vx*0.03;
@@ -6076,13 +6134,13 @@ const SKINS_SHOP=[
   {id:'stormtide',lvl:25,hero:'samurai',name:'Storm Tide',tier:'free',buff:{stun:0.12,chg:0.06},desc:'Wave-blue lacquer with white foam crests, like a storm at sea.',pal:[0x061a3a,0x1a6ad8,0xf2fbff],amt:0.83,emissive:0x041a4a,trail:[0.55,0.8,1],aura:[0.6,0.85,1],sw:'linear-gradient(135deg,#f2fbff,#1a6ad8 50%,#061a3a)'},
   {id:'dunewalker',lvl:29,hero:'archer',name:'Dune Walker',tier:'free',buff:{agi:0.08,spd:0.02},desc:'Desert gold wraps and a sun-bleached hood. Sand swirls at your heels.',pal:[0x4a2a10,0xe0a24a,0xfff0c8],amt:0.83,emissive:0x3a2000,trail:[1,0.8,0.45],aura:[1,0.85,0.5],sw:'linear-gradient(135deg,#fff0c8,#e0a24a 50%,#4a2a10)'},
   {id:'skyemperor',lvl:31,hero:'samurai',name:'Sky Emperor',tier:'free',buff:{stun:0.14,spd:0.02},desc:'Imperial white and gold armour with a dragon crest. Clouds part as you pass.',pal:[0x3a2a0a,0xf4f0e0,0xffd04a],amt:0.86,emissive:0x3a2a00,trail:[1,0.9,0.5],aura:[1,0.9,0.5],sw:'linear-gradient(135deg,#ffffff,#ffd04a 55%,#3a2a0a)'},
-  {id:'continentchamp',lvl:35,hero:'warrior',model:'models/skins/continentchamp.glb',name:'Continental Champion',tier:'free',buff:{spd:0.03,chg:0.1},desc:'White and gold ceremonial armor with the Haitian coat of arms, worn by the best on the continent.',pal:[0xf4f4f4,0xd8a83a,0x1a3a9a],amt:0.88,emissive:0x2a1a5a,trail:[1,0.9,0.5],aura:[0.85,0.8,1],sw:'linear-gradient(135deg,#ffd84a,#ffffff 45%,#1a3a9a)'},
-  {id:'stormking',lvl:15,hero:'warrior',model:'models/skins/stormking.glb',name:'Storm King',tier:'free',buff:{chg:0.08},desc:'Deep blue armor and a torn storm cape, lightning glowing along every seam.',pal:[0x0a1030,0x1e5aff,0xd8e8ff],amt:0.85,emissive:0x0a2a7a,trail:[0.4,0.7,1],sw:'linear-gradient(135deg,#1e5aff,#0a1030)'},
-  {id:'redblack',lvl:25,hero:'warrior',model:'models/skins/redblack.glb',name:'Red and Black',tier:'free',buff:{stun:0.08,spd:0.01},desc:'Black armor edged in red with a red sash and bead necklace.',pal:[0x140808,0xc4202a,0xffd0c0],amt:0.85,trail:[1,0.3,0.25],sw:'linear-gradient(135deg,#c4202a,#140808)'},
-  {id:'stormtiger',lvl:12,hero:'kicker',model:'models/skins/stormtiger.glb',name:'Storm Tiger',tier:'free',buff:{agi:0.06,spd:0.01},desc:'Tiger-stripe orange and black, fierce from head to toe.',pal:[0x1a1410,0xff8a2a,0xffd84a],amt:0.8,trail:[1,0.55,0.15],sw:'linear-gradient(135deg,#ff8a2a,#1a1410)'},
-  {id:'garage',hero:'blake',model:'models/skins/garage.glb',name:'Garage Inventor',tier:'free',buff:{agi:0.03},desc:'Orange coveralls, a leather tool belt and welding goggles. Straight from the workshop.',pal:[0x6a3a14,0xe8782a,0xf2f0e8],amt:0.8,trail:[1,0.55,0.2],sw:'linear-gradient(135deg,#e8782a,#6a3a14)'},
-  {id:'neonhacker',hero:'blake',lvl:15,model:'models/skins/neonhacker.glb',name:'Neon Hacker',tier:'free',buff:{chg:0.06,spd:0.01},desc:'A black hoodie with glowing cyan circuits and a LED visor.',pal:[0x0a1018,0x20e0f0,0xe8ffff],amt:0.85,emissive:0x04303a,trail:[0.3,0.9,1],sw:'linear-gradient(135deg,#20e0f0,#0a1018)'},
-  {id:'mechpilot',hero:'blake',model:'models/skins/mechpilot.glb',name:'Mech Pilot',tier:'coin',cost:1500,buff:{spd:0.02,chg:0.06},desc:'White and gold armoured pilot suit with boot thrusters.',pal:[0x1a1612,0xf2f0ea,0xd8a83a],amt:0.85,trail:[1,0.85,0.4],sw:'linear-gradient(135deg,#f2f0ea,#d8a83a 55%,#1a1612)'},
+  {id:'continentchamp',lvl:35,hero:'warrior',model:'models/skins/continentchamp.glb?v=2',name:'Continental Champion',tier:'free',buff:{spd:0.03,chg:0.1},desc:'White and gold ceremonial armor with the Haitian coat of arms, worn by the best on the continent.',pal:[0xf4f4f4,0xd8a83a,0x1a3a9a],amt:0.88,emissive:0x2a1a5a,trail:[1,0.9,0.5],aura:[0.85,0.8,1],sw:'linear-gradient(135deg,#ffd84a,#ffffff 45%,#1a3a9a)'},
+  {id:'stormking',lvl:15,hero:'warrior',model:'models/skins/stormking.glb?v=2',name:'Storm King',tier:'free',buff:{chg:0.08},desc:'Deep blue armor and a torn storm cape, lightning glowing along every seam.',pal:[0x0a1030,0x1e5aff,0xd8e8ff],amt:0.85,emissive:0x0a2a7a,trail:[0.4,0.7,1],sw:'linear-gradient(135deg,#1e5aff,#0a1030)'},
+  {id:'redblack',lvl:25,hero:'warrior',model:'models/skins/redblack.glb?v=2',name:'Red and Black',tier:'free',buff:{stun:0.08,spd:0.01},desc:'Black armor edged in red with a red sash and bead necklace.',pal:[0x140808,0xc4202a,0xffd0c0],amt:0.85,trail:[1,0.3,0.25],sw:'linear-gradient(135deg,#c4202a,#140808)'},
+  {id:'stormtiger',lvl:12,hero:'kicker',model:'models/skins/stormtiger.glb?v=2',name:'Storm Tiger',tier:'free',buff:{agi:0.06,spd:0.01},desc:'Tiger-stripe orange and black, fierce from head to toe.',pal:[0x1a1410,0xff8a2a,0xffd84a],amt:0.8,trail:[1,0.55,0.15],sw:'linear-gradient(135deg,#ff8a2a,#1a1410)'},
+  {id:'garage',hero:'blake',model:'models/skins/garage.glb?v=2',name:'Garage Inventor',tier:'free',buff:{agi:0.03},desc:'Orange coveralls, a leather tool belt and welding goggles. Straight from the workshop.',pal:[0x6a3a14,0xe8782a,0xf2f0e8],amt:0.8,trail:[1,0.55,0.2],sw:'linear-gradient(135deg,#e8782a,#6a3a14)'},
+  {id:'neonhacker',hero:'blake',lvl:15,model:'models/skins/neonhacker.glb?v=2',name:'Neon Hacker',tier:'free',buff:{chg:0.06,spd:0.01},desc:'A black hoodie with glowing cyan circuits and a LED visor.',pal:[0x0a1018,0x20e0f0,0xe8ffff],amt:0.85,emissive:0x04303a,trail:[0.3,0.9,1],sw:'linear-gradient(135deg,#20e0f0,#0a1018)'},
+  {id:'mechpilot',hero:'blake',model:'models/skins/mechpilot.glb?v=2',name:'Mech Pilot',tier:'coin',cost:1500,buff:{spd:0.02,chg:0.06},desc:'White and gold armoured pilot suit with boot thrusters.',pal:[0x1a1612,0xf2f0ea,0xd8a83a],amt:0.85,trail:[1,0.85,0.4],sw:'linear-gradient(135deg,#f2f0ea,#d8a83a 55%,#1a1612)'},
   {id:'celestial',name:'Celestial',tier:'usd',usd:'$4.99',desc:'Night-sky armour that leaves stars behind.',buff:{spd:0.03,stun:0.15},tint:0x3a3aa8,amt:0.6,emissive:0x1a1a5a,trail:[0.8,0.8,1],sw:'linear-gradient(135deg,#1a1a5a,#6a5ae8 55%,#fff3b0)'},
 ];
 // Skins that only recolor the whole model (head to toe) are parked until each hero has real 3D skins: only 'classic' and skins with a 3D model show. Parked ones are listed in docs/parked/skins.txt.
@@ -8582,7 +8640,7 @@ function updateWeather(dt,now){
 const camL={x:0,y:4,b:8.5,init:true};
 function followCam(dt){
   const gh=Hf(player.d);const behind=camAng<0.05;
-  let dist=10.5,ht=4.6;if(state==='finished'||state==='results'){dist=5.2;ht=2.1;}
+  let dist=9.4,ht=4.25;if(state==='finished'||state==='results'){dist=5.2;ht=2.1;}
   if(state==='countdown'){dist=6;ht=2.3;}
   if(RACE&&RACE.zd&&state!=='finished'&&state!=='results'){dist=11;ht=12.5;}
   // camera lives in track coordinates (across, back along the course, height) so it follows the curves
@@ -8593,12 +8651,17 @@ function followCam(dt){
   W(camL.x,player.d-camL.b,camL.y,camera.position);
   const ahead=Math.max(0,1-camAng/1.2);
   const a=W(px,player.d,py+1.2),b=W(RACE&&RACE.zd?0:player.x*0.8,player.d+(RACE&&RACE.zd?17:10),Hf(player.d+(RACE&&RACE.zd?17:10))+(RACE&&RACE.zd?-2:1.3)+player.y*0.3);
-  lookAt.copy(a).lerp(b,ahead);
+  lookAt.copy(a).lerp(b,ahead);aimSun(player.d);
   const fovT=66+(player.boost>0?9:0)+clamp((player.speed-BASE)*0.4,-4,6);camera.fov+=(fovT-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();
   camera.lookAt(lookAt);
   if(shake>0){shake=Math.max(0,shake-dt);camera.position.x+=rand(-1,1)*shake*0.35;camera.position.y+=rand(-1,1)*shake*0.35;}
 }
-function frame(now){requestAnimationFrame(frame);tick(now);}
+// Slow phone? If a race stays under about 34 frames a second for 2 seconds, draw it a little less sharp, then also leave the sun shadows out.
+const PACE={n:0,t:0,step:0,last:0};
+function pace(now){const d=now-PACE.last;PACE.last=now;if(state!=='race'||d>250||PACE.step>=2){PACE.n=PACE.t=0;return;}
+  PACE.n++;PACE.t+=d;if(PACE.t<2000)return;const avg=PACE.t/PACE.n;PACE.n=PACE.t=0;
+  if(avg>29){const pr=renderer.getPixelRatio(),to=Math.max(1,pr*0.75);PACE.step++;if(PACE.step===2)sun.castShadow=false;if(to<pr){renderer.setPixelRatio(to);resize();}}}
+function frame(now){requestAnimationFrame(frame);pace(now);tick(now);}
 function tick(now){
   const dt=ONB.hold&&(state==='countdown'||state==='race')?0:clamp((now-last)/1000,0,0.05);last=now;
   if(state==='plaza'||(state==='menu'&&plaza.active)){plaza.update(dt,now);if(state==='menu')renderPreview(dt,now);updateParticles(dt);renderer.render(scene,camera);return;}
@@ -8606,7 +8669,7 @@ function tick(now){
   if(state==='menu'||state==='lobby'){
     menuT+=dt;const d=(menuT*9)%(TRACK-100);
     W(Math.sin(menuT*0.25)*3.5,d-9,Hf(d-9)+4.2+Math.sin(menuT*0.4)*0.6,camera.position);
-    W(0,d+12,Hf(d+12)+1.4,lookAt);camera.lookAt(lookAt);camera.fov=62;camera.updateProjectionMatrix();
+    W(0,d+12,Hf(d+12)+1.4,lookAt);camera.lookAt(lookAt);aimSun(d);camera.fov=62;camera.updateProjectionMatrix();
     for(const b of boxes)b.mesh.rotation.y+=dt*1.6;
     animateStreet(dt,d);animateTulips(dt);
     updateWeather(dt,now);updateParticles(dt);
