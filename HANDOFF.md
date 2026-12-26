@@ -61,6 +61,8 @@ model's own height.
 - Race sky (`skyDome`), sun shadows (`aimSun`) and the colour finish are in index.html. On slow phones `pace()` lowers the
   sharpness, then drops the shadows.
 
+**Hands (build 17, Dec 26).** The shared moves hold each finger bone's whole turn, made on Kapwa's skeleton, so on every other hero the fingers bent sideways and through each other. `tools/3d/fix_hands.py` writes notes on the finger bones and `rigFixTracks` in index.html re-makes each move's finger bend from them (own knuckle, real hand's range, no stray straight finger, fists closed side by side). A new or re-stylized rigged model needs it too: run `stylize.py` first, then `fix_hands.py`. The Kapwa skins Continental Champion, Red and Black and Storm King had finger bones outside the hand (Storm King's arms and cape were off too): `tools/3d/refit_hands.py` moved the bones into the mesh and re-weighted it (run between the other two). Aria (`winddancer.glb`) has no finger bones, so her hands stay open.
+
 ## Planned next
 - One 3D skin per hero (prompts were written in chat: Kapwa, Hayato modern/young, Aria, Malkia, Sir Aldric,
   Xiao Long, Sigurd, Volt-X, Kid Echo modern, Ha-Neul, Zuri natural + Royal Kaftan).
