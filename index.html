@@ -3660,19 +3660,19 @@ function buildModel(flag,charId,opt){
 // pelvis/head heights, then shoulder, elbow, hand, hip, knee (x,y), torso half-width, arm thickness, where the legs part
 const HJ=(pel,head,sh,elb,hand,hip,knee,tw,aw,split)=>({pelvis:[0,pel],torso:[0,pel+0.05],head:[0,head],sh,elb,hand,hip,knee,tw,aw,split});
 const HERO3D={
- warrior:{url:'models/warrior.glb?v=3',rig:true,hd:'models/warrior_hd.glb?v=8'},  // hd: the detailed movie model, only on the home screen
- blake:{url:'models/blake.glb?v=3',rig:true},
+ warrior:{url:'models/warrior.glb?v=4',rig:true,hd:'models/warrior_hd.glb?v=9'},  // hd: the detailed movie model, only on the home screen
+ blake:{url:'models/blake.glb?v=4',rig:true},
  archer:{url:'models/winddancer.glb?v=2',J:HJ(0.48,0.795,[0.118,0.71],[0.201,0.581],[0.263,0.461],[0.072,0.46],[0.077,0.244],0.083,0.06,0.35)},
- kicker:{url:'models/kicker.glb?v=3',rig:true},
- queen:{url:'models/queen.glb?v=3',rig:true},
- rapper:{url:'models/rapper.glb?v=3',rig:true},
- samurai:{url:'models/samurai.glb?v=3',rig:true},
- anaya:{url:'models/anaya.glb?v=3',rig:true},
- layla:{url:'models/layla.glb?v=3',rig:true},
- luana:{url:'models/luana.glb?v=3',rig:true},
- dmitri:{url:'models/dmitri.glb?v=3',rig:true},
- minjun:{url:'models/minjun.glb?v=3',rig:true},
- selam:{url:'models/selam.glb?v=3',rig:true},
+ kicker:{url:'models/kicker.glb?v=4',rig:true},
+ queen:{url:'models/queen.glb?v=4',rig:true},
+ rapper:{url:'models/rapper.glb?v=4',rig:true},
+ samurai:{url:'models/samurai.glb?v=4',rig:true},
+ anaya:{url:'models/anaya.glb?v=4',rig:true},
+ layla:{url:'models/layla.glb?v=4',rig:true},
+ luana:{url:'models/luana.glb?v=4',rig:true},
+ dmitri:{url:'models/dmitri.glb?v=4',rig:true},
+ minjun:{url:'models/minjun.glb?v=4',rig:true},
+ selam:{url:'models/selam.glb?v=4',rig:true},
 };
 const H3_ON=new Set();
 // home screen: heroes with an hd model show it there (races keep the light cartoon model)
@@ -3758,15 +3758,13 @@ function loadAnims(){if(ANIM.ok||ANIM.busy)return;ANIM.busy=true;
   fetch('models/anims.json?v=6').then(r=>r.json()).then(d=>{ANIM.data=d;ANIM.ok=true;ANIM.busy=false;
     Object.keys(HERO3D).forEach(id=>{if(HERO3D[id].rig&&HERO3D[id].scene)rigReady(id);});}).catch(()=>{ANIM.busy=false;});}
 // Every hero's finger bones carry notes from tools/3d/fix_hands.py (Kapwa HD, home screen only: fix_kapwa_hd.py) (bone.userData):
-// clipRest = the finger rest the shared moves were made for, flex = how far a finger joint may bend from the
-// model's own rest about its bend axis (+X), twistShare = how much of the wrist's twist the forearm takes.
-// Each move's finger turn is re-made for those bones: the curl about +X, kept in a real hand's range (fists
-// close without over-curling), little of the sideways part (no crossing), the thumb as it was meant from its rest;
-// part of the wrist twist goes to the forearm (Kapwa HD only). clipPos (upper arm, forearm, hand) = the joint's old place, the one
+// clipRest and flex = the finger rest of the shared moves and how far a joint may bend from it (they read how closed
+// a hand is), fist = the joint's turn in this hero's own fist, handRest = the wrist's rest in the shared moves.
+// twistShare = how much of the wrist's twist the forearm takes (Kapwa HD only). clipPos (upper arm, forearm, hand) = the joint's old place, the one
 // the moves were made for: the wrist joint now sits on the limb centre line, so the same turns would put the hand
 // up to 2 cm off; a two-bone IK per frame puts each hand back where (and as) the move puts it, with the elbow in
 // the move's own bend plane. Models without clipPos keep their arms as the move has them.
-const _fx={a:new THREE.Quaternion(),b:new THREE.Quaternion(),c:new THREE.Quaternion(),d:new THREE.Quaternion(),u:new THREE.Vector3(),X:new THREE.Vector3(1,0,0),I:new THREE.Quaternion(),R:new THREE.Quaternion()};
+const _fx={a:new THREE.Quaternion(),b:new THREE.Quaternion(),c:new THREE.Quaternion(),d:new THREE.Quaternion(),u:new THREE.Vector3(),X:new THREE.Vector3(1,0,0),I:new THREE.Quaternion()};
 const _ik={qa:new THREE.Quaternion(),qf:new THREE.Quaternion(),qh:new THREE.Quaternion(),Rf:new THREE.Quaternion(),Rh:new THREE.Quaternion(),Ra:new THREE.Quaternion(),q:new THREE.Quaternion(),
   T:new THREE.Vector3(),d:new THREE.Vector3(),E:new THREE.Vector3(),h:new THREE.Vector3(),p:new THREE.Vector3(),w:new THREE.Vector3()};
 function rigArmIK(sc,F,byB,s){const n=['Arm','ForeArm','Hand'].map(b=>'mixamorig'+s+b),f=n.map(k=>F[k]),t=n.map(k=>byB[k]),bo=n.map(k=>sc.getObjectByName(k));
@@ -3788,32 +3786,28 @@ function rigArmIK(sc,F,byB,s){const n=['Arm','ForeArm','Hand'].map(b=>'mixamorig
     K.Rf.copy(K.Ra).multiply(K.qf);K.h.copy(P1[2]).applyQuaternion(K.Rf).normalize();K.w.copy(d).multiplyScalar(D).sub(K.E).normalize();
     K.Rf.premultiply(K.q.setFromUnitVectors(K.h,K.w));
     K.Ra.toArray(va,i);K.q.copy(K.Ra).invert().multiply(K.Rf).normalize().toArray(vf,i);K.q.copy(K.Rf).invert().multiply(K.Rh).normalize().toArray(vh,i);}}
-// In a closing hand one finger often stayed out straight (the capture lost it), which looked like a broken fist: here no
-// finger may be more than a little straighter than its neighbour. Gives each finger joint's bend per frame, in radians.
-const FINGER_PAIRS=[['Index','Middle'],['Ring','Middle'],['Pinky','Ring']],FINGER_SLACK=0.12;
-function rigEvenFingers(F,byB){const out={},q=new THREE.Quaternion(),r=new THREE.Quaternion();
-  const read=nm=>{const f=F[nm],t=byB[nm];if(!f||!t||!f.u.clipRest||!f.u.flex)return null;const[lo,hi]=f.u.flex,up=Math.abs(hi)>Math.abs(lo),o=up?lo:hi,c=up?hi:lo,v=t.values,s=new Float32Array(v.length/4);
-    r.fromArray(f.u.clipRest).invert();for(let i=0;i<s.length;i++){q.fromArray(v,i*4).normalize().premultiply(r);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);s[i]=clamp((2*Math.atan2(q.x,q.w)-o)/(c-o),0,1);}
-    return{s,o,c};};   // s: 0 = open, 1 = fully closed
-  ['Left','Right'].forEach(side=>{for(let j=1;j<4;j++){const D={};['Index','Middle','Ring','Pinky'].forEach(n=>D[n]=read(`mixamorig${side}Hand${n}${j}`));
-    FINGER_PAIRS.forEach(([a,b])=>{const A=D[a],B=D[b];if(A&&B&&A.s.length===B.s.length)for(let i=0;i<A.s.length;i++)A.s[i]=Math.max(A.s[i],B.s[i]-FINGER_SLACK);});
-    for(const n in D)if(D[n]){const{s,o,c}=D[n];out[`mixamorig${side}Hand${n}${j}`]=s.map(x=>o+(c-o)*x);}}});
-  return out;}
+// Hands: captured fingers are noisy, so a move only tells how closed each hand is (0 open .. 1 fist, the average bend of
+// its four fingers). The hand then slides between the hero's own resting hand and his own clean fist (tools/3d/fix_hands.py).
+// Half-closed hands go to one side or the other, so nobody stands there with claws. The wrist keeps to a real wrist's range.
+function rigHandClosed(F,byB,side){const q=new THREE.Quaternion(),r=new THREE.Quaternion();let sum=null,n=0;
+  ['Index','Middle','Ring','Pinky'].forEach(f=>{for(let j=1;j<3;j++){const nm=`mixamorig${side}Hand${f}${j}`,b=F[nm],t=byB[nm];if(!b||!t||!b.u.clipRest||!b.u.flex)continue;
+    const[lo,hi]=b.u.flex,up=Math.abs(hi)>Math.abs(lo),o=up?lo:hi,c=up?hi:lo,v=t.values;if(!sum)sum=new Float32Array(v.length/4);else if(sum.length!==v.length/4)continue;n++;
+    r.fromArray(b.u.clipRest).invert();for(let i=0;i<sum.length;i++){q.fromArray(v,i*4).normalize().premultiply(r);if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);sum[i]+=clamp((2*Math.atan2(q.x,q.w)-o)/(c-o),0,1);}}});
+  return sum?sum.map(x=>{const t=clamp((x/n-HAND_OPEN)/(HAND_FIST-HAND_OPEN),0,1);return t*t*(3-2*t);}):null;}
+const HAND_OPEN=0.15,HAND_FIST=0.36,WRIST_MAX=0.6;   // shares of a full bend; radians
+function rigWrist(F,byB,side){const nm=`mixamorig${side}Hand`,b=F[nm],t=byB[nm];if(!b||!t||!b.u.handRest)return;const v=t.values,r0=new THREE.Quaternion().fromArray(b.u.handRest),ri=r0.clone().invert(),d=new THREE.Quaternion(),tw=new THREE.Quaternion(),I=new THREE.Quaternion();
+  for(let i=0;i<v.length;i+=4){d.fromArray(v,i).normalize().premultiply(ri);if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);
+    tw.set(0,d.y,0,d.w).normalize();d.multiply(tw.clone().invert());                 // d = the bend, tw = the turn about the arm
+    const a=2*Math.acos(clamp(d.w,-1,1));if(a>0.3){const m=0.3+(WRIST_MAX-0.3)*(1-Math.exp(-(a-0.3)/(WRIST_MAX-0.3)));d.copy(I.identity().slerp(d,m/a));}
+    d.multiply(tw).premultiply(r0).normalize().toArray(v,i);}}
 function rigFixTracks(H,tr){const sc=H.scene;if(!sc)return tr;
-  if(!H.fixB){H.fixB={};sc.traverse(o=>{const u=o.userData;if(o.isBone&&u&&(u.clipRest||u.twistShare||u.clipPos))H.fixB[o.name]={u,r:o.quaternion.clone(),fist:u.fist?new THREE.Quaternion().fromArray(u.fist):null};});}
+  if(!H.fixB){H.fixB={};sc.traverse(o=>{const u=o.userData;if(o.isBone&&u&&(u.clipRest||u.twistShare||u.clipPos||u.handRest))H.fixB[o.name]={u,r:o.quaternion.clone(),fist:u.fist?new THREE.Quaternion().fromArray(u.fist):null};});}
   const F=H.fixB;if(!Object.keys(F).length)return tr;const byB={};tr.forEach(t=>{if(t.name.endsWith('.quaternion'))byB[t.name.slice(0,-11)]=t;});
-  const {a,b,c,d,X,I}=_fx;
-  const even=rigEvenFingers(F,byB);
-  for(const nm in byB){const f=F[nm];if(!f||!f.u.clipRest)continue;const v=byB[nm].values,ev=even[nm],inv=a.fromArray(f.u.clipRest).invert().clone(),th=/Thumb/.test(nm),lim=f.u.flex,k=/1$/.test(nm)?0.25:0;
-    for(let i=0;i<v.length;i+=4){d.fromArray(v,i).normalize();d.premultiply(inv);if(d.w<0)d.set(-d.x,-d.y,-d.z,-d.w);
-      if(th||!lim){c.copy(f.r).multiply(d);}
-      else{const a0=2*Math.atan2(d.x,d.w),ang=ev?ev[i/4]:a0;b.setFromAxisAngle(X,a0);d.multiply(b.invert());c.copy(I).slerp(d,k);
-        const an=Math.min(lim[1],Math.max(lim[0],ang));
-        if(f.fist){const up=Math.abs(lim[1])>Math.abs(lim[0]);c.premultiply(_fx.R.copy(f.r).slerp(f.fist,clamp((up?an-lim[0]:lim[1]-an)/(lim[1]-lim[0])*1.4,0,1)));}   // fingers close side by side
-        else c.premultiply(f.r);
-        c.multiply(b.setFromAxisAngle(X,an));}
-      c.normalize().toArray(v,i);}}
-  ['Left','Right'].forEach(s=>rigArmIK(sc,F,byB,s));
+  const {a,b,c,d}=_fx;
+  ['Left','Right'].forEach(side=>{const s=rigHandClosed(F,byB,side);if(!s)return;
+    ['Thumb','Index','Middle','Ring','Pinky'].forEach((f,k)=>{for(let j=1;j<4;j++){const nm=`mixamorig${side}Hand${f}${j}`,b=F[nm],t=byB[nm];if(!b||!b.fist||!t||t.values.length!==s.length*4)continue;
+      for(let i=0;i<s.length;i++)c.copy(b.r).slerp(b.fist,s[i]).toArray(t.values,i*4);}});});
+  ['Left','Right'].forEach(s=>rigArmIK(sc,F,byB,s));['Left','Right'].forEach(s=>rigWrist(F,byB,s));
   ['Left','Right'].forEach(s=>{const fa=F['mixamorig'+s+'ForeArm'],ft=byB['mixamorig'+s+'ForeArm'],ht=byB['mixamorig'+s+'Hand'],hb=sc.getObjectByName('mixamorig'+s+'Hand');
     if(!fa||!fa.u.twistShare||!ft||!ht||!hb||ft.values.length!==ht.values.length)return;
     const u=_fx.u.copy(hb.position).normalize(),hr=a.copy(hb.quaternion).invert().clone(),fv=ft.values,hv=ht.values;
@@ -4081,7 +4075,7 @@ function poseRunner(r,dt,now){
    MENU PREVIEW (second small renderer)
    ========================================================= */
 const pvCanvas=$('preview');
-{const t=document.createElement('span');t.textContent='build 17';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
+{const t=document.createElement('span');t.textContent='build 18';t.style.cssText='position:absolute;left:6px;bottom:4px;font:700 10px sans-serif;color:rgba(60,50,20,.45);pointer-events:none;z-index:2';pvCanvas.parentNode.appendChild(t);}
 const pv={r:new THREE.WebGLRenderer({canvas:pvCanvas,antialias:true,alpha:true}),scene:new THREE.Scene(),cam:new THREE.PerspectiveCamera(30,1,0.1,50),runner:null,rotY:0.35,drag:null,autoT:3,w:0,h:0};
 pv.r.setPixelRatio(Math.min(window.devicePixelRatio||1,2));pv.r.setClearColor(0x000000,0);
 pv.scene.add(new THREE.HemisphereLight(0xfff4e6,0x8a5a4a,0.62));{const l=new THREE.DirectionalLight(0xfff6ea,0.78);l.position.set(3.4,4.2,-4.2);pv.scene.add(l);}
@@ -6149,13 +6143,13 @@ const SKINS_SHOP=[
   {id:'stormtide',lvl:25,hero:'samurai',name:'Storm Tide',tier:'free',buff:{stun:0.12,chg:0.06},desc:'Wave-blue lacquer with white foam crests, like a storm at sea.',pal:[0x061a3a,0x1a6ad8,0xf2fbff],amt:0.83,emissive:0x041a4a,trail:[0.55,0.8,1],aura:[0.6,0.85,1],sw:'linear-gradient(135deg,#f2fbff,#1a6ad8 50%,#061a3a)'},
   {id:'dunewalker',lvl:29,hero:'archer',name:'Dune Walker',tier:'free',buff:{agi:0.08,spd:0.02},desc:'Desert gold wraps and a sun-bleached hood. Sand swirls at your heels.',pal:[0x4a2a10,0xe0a24a,0xfff0c8],amt:0.83,emissive:0x3a2000,trail:[1,0.8,0.45],aura:[1,0.85,0.5],sw:'linear-gradient(135deg,#fff0c8,#e0a24a 50%,#4a2a10)'},
   {id:'skyemperor',lvl:31,hero:'samurai',name:'Sky Emperor',tier:'free',buff:{stun:0.14,spd:0.02},desc:'Imperial white and gold armour with a dragon crest. Clouds part as you pass.',pal:[0x3a2a0a,0xf4f0e0,0xffd04a],amt:0.86,emissive:0x3a2a00,trail:[1,0.9,0.5],aura:[1,0.9,0.5],sw:'linear-gradient(135deg,#ffffff,#ffd04a 55%,#3a2a0a)'},
-  {id:'continentchamp',lvl:35,hero:'warrior',model:'models/skins/continentchamp.glb?v=3',name:'Continental Champion',tier:'free',buff:{spd:0.03,chg:0.1},desc:'White and gold ceremonial armor with the Haitian coat of arms, worn by the best on the continent.',pal:[0xf4f4f4,0xd8a83a,0x1a3a9a],amt:0.88,emissive:0x2a1a5a,trail:[1,0.9,0.5],aura:[0.85,0.8,1],sw:'linear-gradient(135deg,#ffd84a,#ffffff 45%,#1a3a9a)'},
-  {id:'stormking',lvl:15,hero:'warrior',model:'models/skins/stormking.glb?v=3',name:'Storm King',tier:'free',buff:{chg:0.08},desc:'Deep blue armor and a torn storm cape, lightning glowing along every seam.',pal:[0x0a1030,0x1e5aff,0xd8e8ff],amt:0.85,emissive:0x0a2a7a,trail:[0.4,0.7,1],sw:'linear-gradient(135deg,#1e5aff,#0a1030)'},
-  {id:'redblack',lvl:25,hero:'warrior',model:'models/skins/redblack.glb?v=3',name:'Red and Black',tier:'free',buff:{stun:0.08,spd:0.01},desc:'Black armor edged in red with a red sash and bead necklace.',pal:[0x140808,0xc4202a,0xffd0c0],amt:0.85,trail:[1,0.3,0.25],sw:'linear-gradient(135deg,#c4202a,#140808)'},
-  {id:'stormtiger',lvl:12,hero:'kicker',model:'models/skins/stormtiger.glb?v=3',name:'Storm Tiger',tier:'free',buff:{agi:0.06,spd:0.01},desc:'Tiger-stripe orange and black, fierce from head to toe.',pal:[0x1a1410,0xff8a2a,0xffd84a],amt:0.8,trail:[1,0.55,0.15],sw:'linear-gradient(135deg,#ff8a2a,#1a1410)'},
-  {id:'garage',hero:'blake',model:'models/skins/garage.glb?v=3',name:'Garage Inventor',tier:'free',buff:{agi:0.03},desc:'Orange coveralls, a leather tool belt and welding goggles. Straight from the workshop.',pal:[0x6a3a14,0xe8782a,0xf2f0e8],amt:0.8,trail:[1,0.55,0.2],sw:'linear-gradient(135deg,#e8782a,#6a3a14)'},
-  {id:'neonhacker',hero:'blake',lvl:15,model:'models/skins/neonhacker.glb?v=3',name:'Neon Hacker',tier:'free',buff:{chg:0.06,spd:0.01},desc:'A black hoodie with glowing cyan circuits and a LED visor.',pal:[0x0a1018,0x20e0f0,0xe8ffff],amt:0.85,emissive:0x04303a,trail:[0.3,0.9,1],sw:'linear-gradient(135deg,#20e0f0,#0a1018)'},
-  {id:'mechpilot',hero:'blake',model:'models/skins/mechpilot.glb?v=3',name:'Mech Pilot',tier:'coin',cost:1500,buff:{spd:0.02,chg:0.06},desc:'White and gold armoured pilot suit with boot thrusters.',pal:[0x1a1612,0xf2f0ea,0xd8a83a],amt:0.85,trail:[1,0.85,0.4],sw:'linear-gradient(135deg,#f2f0ea,#d8a83a 55%,#1a1612)'},
+  {id:'continentchamp',lvl:35,hero:'warrior',model:'models/skins/continentchamp.glb?v=4',name:'Continental Champion',tier:'free',buff:{spd:0.03,chg:0.1},desc:'White and gold ceremonial armor with the Haitian coat of arms, worn by the best on the continent.',pal:[0xf4f4f4,0xd8a83a,0x1a3a9a],amt:0.88,emissive:0x2a1a5a,trail:[1,0.9,0.5],aura:[0.85,0.8,1],sw:'linear-gradient(135deg,#ffd84a,#ffffff 45%,#1a3a9a)'},
+  {id:'stormking',lvl:15,hero:'warrior',model:'models/skins/stormking.glb?v=4',name:'Storm King',tier:'free',buff:{chg:0.08},desc:'Deep blue armor and a torn storm cape, lightning glowing along every seam.',pal:[0x0a1030,0x1e5aff,0xd8e8ff],amt:0.85,emissive:0x0a2a7a,trail:[0.4,0.7,1],sw:'linear-gradient(135deg,#1e5aff,#0a1030)'},
+  {id:'redblack',lvl:25,hero:'warrior',model:'models/skins/redblack.glb?v=4',name:'Red and Black',tier:'free',buff:{stun:0.08,spd:0.01},desc:'Black armor edged in red with a red sash and bead necklace.',pal:[0x140808,0xc4202a,0xffd0c0],amt:0.85,trail:[1,0.3,0.25],sw:'linear-gradient(135deg,#c4202a,#140808)'},
+  {id:'stormtiger',lvl:12,hero:'kicker',model:'models/skins/stormtiger.glb?v=4',name:'Storm Tiger',tier:'free',buff:{agi:0.06,spd:0.01},desc:'Tiger-stripe orange and black, fierce from head to toe.',pal:[0x1a1410,0xff8a2a,0xffd84a],amt:0.8,trail:[1,0.55,0.15],sw:'linear-gradient(135deg,#ff8a2a,#1a1410)'},
+  {id:'garage',hero:'blake',model:'models/skins/garage.glb?v=4',name:'Garage Inventor',tier:'free',buff:{agi:0.03},desc:'Orange coveralls, a leather tool belt and welding goggles. Straight from the workshop.',pal:[0x6a3a14,0xe8782a,0xf2f0e8],amt:0.8,trail:[1,0.55,0.2],sw:'linear-gradient(135deg,#e8782a,#6a3a14)'},
+  {id:'neonhacker',hero:'blake',lvl:15,model:'models/skins/neonhacker.glb?v=4',name:'Neon Hacker',tier:'free',buff:{chg:0.06,spd:0.01},desc:'A black hoodie with glowing cyan circuits and a LED visor.',pal:[0x0a1018,0x20e0f0,0xe8ffff],amt:0.85,emissive:0x04303a,trail:[0.3,0.9,1],sw:'linear-gradient(135deg,#20e0f0,#0a1018)'},
+  {id:'mechpilot',hero:'blake',model:'models/skins/mechpilot.glb?v=4',name:'Mech Pilot',tier:'coin',cost:1500,buff:{spd:0.02,chg:0.06},desc:'White and gold armoured pilot suit with boot thrusters.',pal:[0x1a1612,0xf2f0ea,0xd8a83a],amt:0.85,trail:[1,0.85,0.4],sw:'linear-gradient(135deg,#f2f0ea,#d8a83a 55%,#1a1612)'},
   {id:'celestial',name:'Celestial',tier:'usd',usd:'$4.99',desc:'Night-sky armour that leaves stars behind.',buff:{spd:0.03,stun:0.15},tint:0x3a3aa8,amt:0.6,emissive:0x1a1a5a,trail:[0.8,0.8,1],sw:'linear-gradient(135deg,#1a1a5a,#6a5ae8 55%,#fff3b0)'},
 ];
 // Skins that only recolor the whole model (head to toe) are parked until each hero has real 3D skins: only 'classic' and skins with a 3D model show. Parked ones are listed in docs/parked/skins.txt.
