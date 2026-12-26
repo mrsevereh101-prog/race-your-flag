@@ -50,6 +50,19 @@ model's own height.
 3. Skin: add `model:` to its SKINS_SHOP entry (or a new entry with `hero:'<heroId>'`). Hero: `{url,rig:true}` in HERO3D.
 4. Test in the browser, commit, push.
 
+## The cartoon look (build 16, Dec 25)
+- Heroes are drawn by `heroLook()` in index.html (soft light, bright edges). It needs numbers stored in each model by
+  `tools/3d/stylize.py`, which also makes the head and eyes bigger and smooths the colours. A model that has not been
+  through it still works, but shows the old flat look.
+- **New hero or skin: after `prep.mjs`, run** `python3 tools/3d/stylize.py in.glb ../../models/<id>.glb` (once, on the
+  original file; `pip install bpy pillow opencv-python-headless scipy` first). For bigger eyes add the model to `eyes.py`,
+  reading the positions off `headshots.py`. Raise the `?v=` number on the model's address in index.html.
+- Home backdrop: `img/home/heat.webp`, drawn by `art/make_home_heat.py`. The old street picture is still in `img/home/`.
+- Race sky (`skyDome`), sun shadows (`aimSun`) and the colour finish are in index.html. On slow phones `pace()` lowers the
+  sharpness, then drops the shadows.
+
+**Hands (build 18, Dec 26).** The captured finger moves are noisy and were made on Kapwa's skeleton, so the game no longer plays them finger by finger. A move only says how closed each hand is (`rigHandClosed` in index.html); the hand then slides between the hero's own resting hand and his own clean fist, and `rigWrist` keeps the wrist from folding. `tools/3d/fix_hands.py` works out that fist for each hero (thumb over the fingers) and writes it on the finger bones. A new or re-stylized rigged model needs it too: run `stylize.py` first, then `fix_hands.py`. The Kapwa skins Continental Champion, Red and Black and Storm King had finger bones outside the hand (Storm King's arms and cape were off too): `tools/3d/refit_hands.py` moved the bones into the mesh and re-weighted it (run between the other two). Aria (`winddancer.glb`) has no finger bones, so her hands stay open.
+
 ## Planned next
 - One 3D skin per hero (prompts were written in chat: Kapwa, Hayato modern/young, Aria, Malkia, Sir Aldric,
   Xiao Long, Sigurd, Volt-X, Kid Echo modern, Ha-Neul, Zuri natural + Royal Kaftan).
